@@ -351,6 +351,7 @@ function sampleView(): WorldView {
             paying: 6,
             followers: 37,
             reputation: 52,
+            fund: 25_000,
           },
         },
         runs: [

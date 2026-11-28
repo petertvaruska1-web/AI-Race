@@ -217,6 +217,8 @@ export type DaySample = {
   paying: number;
   followers: number;
   reputation: number;
+  /** The investment fund's balance (absent from days recorded before 2026-11-28). */
+  fund?: number;
 };
 
 export type LedgerState = {

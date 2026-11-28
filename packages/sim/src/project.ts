@@ -422,7 +422,12 @@ function privateCompany(state: WorldState, c: CompanyState): PrivateCompany {
     history: Object.fromEntries(
       c.history.map(({ day, ...sample }) => [
         String(day),
-        { ...sample, customers: { ...sample.customers }, regions: { ...sample.regions } },
+        {
+          ...sample,
+          customers: { ...sample.customers },
+          regions: { ...sample.regions },
+          fund: sample.fund ?? null,
+        },
       ]),
     ),
   };

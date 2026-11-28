@@ -261,6 +261,8 @@ export const DaySampleView = z.strictObject({
   paying: Count,
   followers: Count,
   reputation: Reputation,
+  /** The investment fund's balance that day; null for a day recorded before it was kept (C66). */
+  fund: z.number().int().nullable(),
 });
 export type DaySampleView = z.infer<typeof DaySampleView>;
 

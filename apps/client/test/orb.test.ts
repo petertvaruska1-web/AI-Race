@@ -106,6 +106,7 @@ describe("customer arrivals", () => {
     paying: 0,
     followers: 0,
     reputation: 50,
+    fund: null,
     customers: { ...Object.fromEntries(GROUP_IDS.map((g) => [g, 0])), ...customers } as Record<
       GroupId,
       number

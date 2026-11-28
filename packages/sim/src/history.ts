@@ -33,6 +33,7 @@ export function historyDay(s: WorldState): void {
       paying: Math.round(paying),
       followers: Math.round(c.fame.followers),
       reputation: Math.round(c.fame.reputation),
+      fund: c.fund.balance,
     };
     c.history.push(sample);
     if (c.history.length > HISTORY_DAYS) c.history.splice(0, c.history.length - HISTORY_DAYS);

@@ -114,8 +114,25 @@ describe("day history", () => {
       ),
       followers: Math.round(c.fame.followers),
       reputation: Math.round(c.fame.reputation),
+      fund: c.fund.balance,
     });
     expect(company(s, "c2").history.at(-1)?.day).toBe(s.day);
+  });
+
+  it("records the fund's balance each day", () => {
+    let s = ok(step(world(), cmd("u1", { type: "invest", amount: 100_000 })));
+    s = ticks(s, 1);
+    expect(company(s).history.at(-1)?.fund).toBe(100_000);
+  });
+
+  it("shows days recorded before the fund was sampled as null", () => {
+    const s = structuredClone(ticks(world(), 2));
+    const first = company(s).history[0];
+    if (!first) throw new Error("no sample");
+    delete first.fund;
+    const history = WorldView.parse(projectView(s, "u1")).me.company?.history ?? {};
+    expect(history["1"]?.fund).toBeNull();
+    expect(history["2"]?.fund).toBe(company(s).fund.balance);
   });
 
   it("adds one sample a day and keeps the last 120 days", () => {
@@ -140,6 +157,7 @@ describe("day history", () => {
       paying: company(s).history.at(-1)?.paying,
       followers: company(s).history.at(-1)?.followers,
       reputation: company(s).history.at(-1)?.reputation,
+      fund: company(s).history.at(-1)?.fund,
     });
     expect(Object.keys(theirs.me.company?.history ?? {})).toEqual(["1", "2", "3"]);
     expect(theirs.me.company?.history["3"]?.cash).toBe(company(s, "c2").cash);
