@@ -25,7 +25,7 @@ type Measured = {
 };
 
 /** An AI's measured value for the category; null when it has none (R5: no point is drawn). */
-export function valueOf(v: Measured, category: GraphCategory): number | null {
+export function measuredValue(v: Measured, category: GraphCategory): number | null {
   if (category === "overall") return v.overall;
   return v.scores?.[category] ?? null;
 }
@@ -35,7 +35,7 @@ const byCode = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
 function pointsOf(versions: Measured[], category: GraphCategory): GraphPoint[] {
   return versions
     .flatMap((v) => {
-      const value = valueOf(v, category);
+      const value = measuredValue(v, category);
       return value === null ? [] : [{ day: v.createdDay, value, label: v.label, versionId: v.id }];
     })
     .sort((a, b) => a.day - b.day || byCode(a.versionId, b.versionId));
