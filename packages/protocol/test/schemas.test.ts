@@ -127,6 +127,7 @@ function sampleView(): WorldView {
         ownerUserId: "u1",
         rival: null,
         publishedVersions: [],
+        record: [],
         products: [
           {
             id: "p1",

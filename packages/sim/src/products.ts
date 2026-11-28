@@ -145,6 +145,7 @@ export function productCommand(
         (plan) => company.plans[plan].productId === product.id,
       );
       if (usedBy) return no("Move its plans to another AI first.");
+      if (product.status === "live") product.wentLive = true;
       product.status = "retired";
       return OK;
     }
@@ -163,6 +164,7 @@ export function productsDay(s: WorldState): void {
       if (product?.status !== "countdown") continue;
       if (s.day >= product.launchDay) {
         product.status = "live";
+        product.wentLive = true;
         for (const plan of product.launchPlans) company.plans[plan].productId = product.id;
         // A keynote answered before launch day: today's launch news quotes it.
         if (product.keynote?.status === "done") tellKeynote(s, company, product);

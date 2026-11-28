@@ -109,6 +109,11 @@ export type ProductState = {
   keynote?: KeynoteState | null;
   /** Customers caught it stating false facts it learned from unchecked web data. */
   scandal?: boolean;
+  /**
+   * It went on sale (set from 2026-11-28): a product retired during its countdown never did. A
+   * product retired before this was recorded has no mark and stays out of the public record.
+   */
+  wentLive?: boolean;
 };
 
 export type PlansState = {

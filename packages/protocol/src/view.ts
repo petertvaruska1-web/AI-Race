@@ -230,6 +230,11 @@ export const PublicCompany = z.strictObject({
     .nullable(),
   publishedVersions: z.array(PublicVersion),
   products: z.array(PublicProduct),
+  /**
+   * Every AI it released (went on sale, live or retired since) or shared, in the order made: the
+   * global Benchmarks graph (C64). Never one still in its countdown (R2).
+   */
+  record: z.array(PublicVersion),
   /** Prices of the open plans; null (or false) for a closed plan. */
   prices: z.strictObject({
     free: z.boolean(),

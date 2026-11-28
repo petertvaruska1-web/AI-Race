@@ -155,6 +155,7 @@ describe("projectView", () => {
       "prices",
       "products",
       "publishedVersions",
+      "record",
       "reputation",
       "rival",
       "sponsorships",
@@ -360,6 +361,43 @@ describe("projectView: the company game", () => {
     s = ok(step(s, cmd("u1", { type: "retireProduct", productId: "PROD_A" })));
     expect(acmeFor(s).products).toEqual([]);
     expect(acmeFor(s).prices).toEqual({ free: false, personal: null, business: null });
+  });
+
+  it("lists every AI a company released or shared, once, in the order made", () => {
+    let s = ticks(launch(world()), 3);
+    s = ok(step(s, cmd("u1", { type: "setPlan", plan: "free", productId: null })));
+    s = ok(step(s, cmd("u1", { type: "setPlan", plan: "personal", productId: null })));
+    s = ok(step(s, cmd("u1", { type: "retireProduct", productId: "PROD_A" })));
+    s = structuredClone(s);
+    const a = s.companies.CO_A;
+    const v1 = a?.versions.VER_A1;
+    const prod = a?.products.PROD_A;
+    if (!a || !v1 || !prod) throw new Error("no CO_A");
+    v1.published = true; // shared and released: listed once
+    a.versions.VER_A2 = { ...structuredClone(v1), id: "VER_A2", label: "v2", createdDay: 30 };
+    a.versions.VER_A3 = { ...structuredClone(v1), id: "VER_A3", label: "v3", createdDay: 25 };
+    a.versions.VER_A3.published = false;
+    // v3's product was called off during its countdown: never released.
+    a.products.PROD_X = { ...structuredClone(prod), id: "PROD_X", versionId: "VER_A3" };
+    delete a.products.PROD_X.wentLive;
+    expect(acmeFor(s).record.map((v) => v.label)).toEqual(["v1", "v2"]);
+  });
+
+  it("keeps an unreleased AI out of the record", () => {
+    const s = launch(world());
+    expect(acmeFor(s).record).toEqual([]);
+  });
+
+  it("leaves out a product retired before the record existed", () => {
+    let s = ticks(launch(world()), 3);
+    s = ok(step(s, cmd("u1", { type: "setPlan", plan: "free", productId: null })));
+    s = ok(step(s, cmd("u1", { type: "setPlan", plan: "personal", productId: null })));
+    s = ok(step(s, cmd("u1", { type: "retireProduct", productId: "PROD_A" })));
+    s = structuredClone(s);
+    const prod = s.companies.CO_A?.products.PROD_A;
+    if (!prod) throw new Error("no PROD_A");
+    delete prod.wentLive;
+    expect(acmeFor(s).record).toEqual([]);
   });
 
   it("rounds other companies' customers to three figures, and fame to whole numbers", () => {

@@ -185,6 +185,7 @@ function publicCompany(state: WorldState, c: CompanyState): PublicCompany {
     products: productsInOrder(c)
       .filter((p) => p.status !== "retired")
       .map((p) => publicProduct(c, p)),
+    record: publicRecord(c),
     prices: {
       free: liveProductFor(c, "free") !== null,
       personal: liveProductFor(c, "personal") ? c.plans.personal.price : null,
@@ -226,6 +227,22 @@ function threeFigures(n: number): number {
   if (whole < 1000) return whole;
   const step = 10 ** (String(whole).length - 3);
   return Math.round(whole / step) * step;
+}
+
+/**
+ * Every AI the company released (a product that went on sale, live or retired since) or shared, once
+ * each, in the order made (C64). An AI still in its countdown is not in it (R2).
+ */
+function publicRecord(c: CompanyState): PublicVersion[] {
+  const released = new Set(
+    Object.values(c.products)
+      .filter((p) => p.status === "live" || (p.status === "retired" && p.wentLive === true))
+      .map((p) => p.versionId),
+  );
+  return versionsInOrder(c)
+    .filter((v) => v.published || released.has(v.id))
+    .sort((a, b) => a.createdDay - b.createdDay || cmp(a.id, b.id))
+    .map(publicVersion);
 }
 
 function publicVersion(v: VersionState): PublicVersion {
