@@ -3656,6 +3656,11 @@
   .score-graph__line--mine {
     stroke-width: 3;
   }
+  .score-graph__tail {
+    stroke-width: 1.5;
+    stroke-dasharray: 4 5;
+    opacity: 0.55;
+  }
   .score-graph__point {
     stroke: #0b0e15;
     stroke-width: 1.5;
@@ -3694,5 +3699,163 @@
   }
   .score-graph__readout-name {
     font-weight: 700;
+  }
+  /* The Benchmarks (C64): the global graph with its dials, and your AI's own scores beside it. */
+  .scores-bench {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 340px;
+    grid-template-rows: minmax(0, 1fr);
+    gap: 16px;
+    height: 100%;
+    min-height: 560px;
+  }
+  .scores-world,
+  .scores-mine {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+  }
+  .scores-world__body {
+    flex: 1 1 0;
+    min-height: 0;
+    display: grid;
+    grid-template-columns: 236px minmax(0, 1fr);
+    gap: 20px;
+  }
+  .scores-world__dials {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    min-width: 0;
+    min-height: 0;
+  }
+  .scores-companies {
+    flex: 1 1 0;
+    min-height: 110px;
+    padding: 8px 10px;
+  }
+  .scores-companies ul {
+    display: grid;
+    gap: 8px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .scores-company {
+    display: flex;
+    align-items: flex-start;
+    gap: 9px;
+    min-width: 0;
+  }
+  .scores-world__graph {
+    min-width: 0;
+    min-height: 0;
+    padding: 12px 14px 6px;
+  }
+  .scores-mine {
+    gap: 10px;
+  }
+  .scores-picker {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .scores-picker__label {
+    flex: 1;
+    padding: 6px 10px;
+    text-align: center;
+  }
+  .scores-overall {
+    display: flex;
+    align-items: baseline;
+    gap: 12px;
+    padding: 10px 14px;
+  }
+  .scores-overall__name {
+    font-size: 12px;
+    color: var(--ink-2);
+  }
+  .scores-personality,
+  .scores-note {
+    margin: 0;
+    font-size: 12.5px;
+    line-height: 1.4;
+    color: var(--ink-2);
+  }
+  .scores-personality strong {
+    color: var(--ink);
+  }
+  .scores-list {
+    flex: 1 1 0;
+    min-height: 120px;
+    margin: 0;
+    padding: 2px 12px;
+    list-style: none;
+  }
+  .scores-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    align-items: baseline;
+    gap: 3px 10px;
+    padding: 7px 6px;
+    border-radius: 4px;
+  }
+  .scores-row + .scores-row {
+    border-top: 1px solid var(--hair);
+  }
+  .scores-row[data-lit="true"] {
+    background: rgb(var(--lamp-rgb) / 0.12);
+    box-shadow: inset 3px 0 0 var(--lamp);
+  }
+  .scores-row__name {
+    font-size: 13.5px;
+    font-weight: 600;
+  }
+  .scores-row__level {
+    grid-column: 1 / -1;
+    height: 4px;
+    overflow: hidden;
+    border-radius: 2px;
+    background: rgb(255 255 255 / 0.08);
+  }
+  .scores-row__level > span {
+    display: block;
+    height: 100%;
+    background: var(--lamp);
+    box-shadow: 0 0 6px var(--lamp);
+  }
+  .scores-row__what {
+    grid-column: 1 / -1;
+    font-size: 11.5px;
+    line-height: 1.35;
+    color: var(--ink-2);
+  }
+  .scores-change {
+    font-size: 12px;
+    color: var(--ink-2);
+  }
+  .scores-change--up {
+    color: var(--good);
+  }
+  .scores-change--down {
+    color: var(--danger);
+  }
+  @media (width < 1280px) {
+    .scores-bench {
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-rows: none;
+      height: auto;
+    }
+    .scores-world__body {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .scores-world__graph {
+      height: 420px;
+    }
+    .scores-companies,
+    .scores-list {
+      flex: none;
+      max-height: 300px;
+    }
   }
 }

@@ -34,6 +34,15 @@ describe("the score graph (C64)", () => {
     expect(x2).toBeGreaterThan(x1 ?? 0);
   });
 
+  it("carries each company's newest score on to today, dashed", () => {
+    const { container } = render(
+      <ScoreGraph series={[line("a", false, [40])]} today={30} label="Overall" />,
+    );
+    const tail = container.querySelector("line.score-graph__tail");
+    expect(tail?.getAttribute("y1")).toBe(tail?.getAttribute("y2"));
+    expect(Number(tail?.getAttribute("x2"))).toBeGreaterThan(Number(tail?.getAttribute("x1")));
+  });
+
   it("lists every point in a table for screen readers", () => {
     render(<ScoreGraph series={[line("a", false, [20, 35])]} today={30} label="Overall" />);
     const table = screen.getByRole("table", { name: "AIs on the graph" });

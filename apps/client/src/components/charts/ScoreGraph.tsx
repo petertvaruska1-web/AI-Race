@@ -103,6 +103,17 @@ export function ScoreGraph({
         ))}
         {series.map((s) => (
           <g key={s.companyId} data-company={s.companyId} style={{ color: s.color }}>
+            {s.points.length > 0 && (s.points.at(-1)?.day ?? today) < today && (
+              // Its newest AI holds its level until the next: a dashed tail to today.
+              <line
+                className="score-graph__tail"
+                x1={x(s.points.at(-1)?.day ?? 0)}
+                x2={x(today)}
+                y1={y(s.points.at(-1)?.value ?? 0)}
+                y2={y(s.points.at(-1)?.value ?? 0)}
+                style={{ stroke: s.color }}
+              />
+            )}
             {s.points.length > 1 && (
               <polyline
                 className={`score-graph__line ${s.mine ? "score-graph__line--mine" : ""}`}
@@ -177,28 +188,31 @@ export function ScoreGraph({
           <span className="dotface dotface--xs">{Math.round(hover.point.value)}</span>
         </div>
       )}
-      <table className="sr-only" aria-label="AIs on the graph">
-        <thead>
-          <tr>
-            <th>Company</th>
-            <th>AI</th>
-            <th>Day made</th>
-            <th>Score</th>
-          </tr>
-        </thead>
-        <tbody>
-          {series.flatMap((s) =>
-            s.points.map((p) => (
-              <tr key={`${s.companyId}-${p.versionId}`}>
-                <td>{s.name}</td>
-                <td>{p.label}</td>
-                <td>{dayLabel(p.day)}</td>
-                <td>{Math.round(p.value)}</td>
-              </tr>
-            )),
-          )}
-        </tbody>
-      </table>
+      {/* A table ignores the hidden box's 1 px size, so the box holds it (keeps the bench whole). */}
+      <div className="sr-only">
+        <table aria-label="AIs on the graph">
+          <thead>
+            <tr>
+              <th>Company</th>
+              <th>AI</th>
+              <th>Day made</th>
+              <th>Score</th>
+            </tr>
+          </thead>
+          <tbody>
+            {series.flatMap((s) =>
+              s.points.map((p) => (
+                <tr key={`${s.companyId}-${p.versionId}`}>
+                  <td>{s.name}</td>
+                  <td>{p.label}</td>
+                  <td>{dayLabel(p.day)}</td>
+                  <td>{Math.round(p.value)}</td>
+                </tr>
+              )),
+            )}
+          </tbody>
+        </table>
+      </div>
     </div>
   );
 }
