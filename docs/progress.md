@@ -2,6 +2,20 @@
 
 Newest entries first. Each entry: date, what changed, what's next, open issues.
 
+## 2026-12-01 — Look redesign, plan 5: the owner's additions (C64–C66)
+- **Plan:** `docs/superpowers/plans/2026-11-28-look-redesign-5-owner-additions.md` (spec §0 C64–C66, §8.4, §10, §13). The owner said "continue, do what you need to" after plan 4. Execution ledger with every ruling: `docs/handoff/sdd/ledger-look-redesign-5.md`.
+- **Benchmarks as one global graph (C64):** every company's AIs on one graph by the day each was made, at its measured score. A twelve-position selector shows the overall score or one of the eight categories, and a switch per company hides or shows its AIs. Each company's newest AI carries its score on to today as a faint dashed line. Your own AIs are points you can pick, and your chosen AI's overall score and eight categories stand beside the graph (the chosen category's row lit). Other companies' AIs come from a new public record: every AI a company released (on sale, now or before) or shared. An AI still in its countdown never appears (R2), and in a world saved before this, products retired back then stay out.
+- **The fund's graph (C66):** each day's sample now keeps the fund's balance. The Money station's fund module shows the balance, last month's gain or loss, and a trace of the fund day by day from the first day money was in it, scaled to its own range so growth and dips show.
+- **The cosmetics redesigned (C65):** the five orb styles are now real 3D light worn by the AI core itself: nebula clouds, an orbiting ring of crystal shards, a flowing plasma shell, aurora ribbons, supernova rays, all in the company's colors, still under lighter graphics. The Customize window is a showroom: a spotlit stage where each orb style is tried on your live 3D core, and each logo motion on your 3D emblem, before you buy. Each look is a card with its price, a lamp for owned or worn, and its own Buy, Wear or Wearing key.
+- **Checked in the check game:** the graph with four rivals and your AI on dark and light glass at 1440 × 900 and 1280 × 720 (Coding selected, a company hidden), the fund after investing, each orb style on the showroom's stage (tuned there: the first versions were far too faint).
+- **Checks:** `npm test` 1029/1029, `npm run check` clean, `npm run e2e` 3/3 (6.9 min, the check game stopped).
+- **Review and fixes:** a fresh reviewer found nothing critical. Three fixes, each with a test that failed first:
+  - Rivals' retired AIs fell off the graph in older worlds.
+  - The fund's monthly readout read a month the game never books into, so it always said $0.
+  - The fund's trace began with a long run at zero, flattening its growth.
+  Small points are in the ledger.
+- **Next:** the owner looks at plans 4 and 5 in their game; then plan 6 (the windows and the 3D objects: trophies, data center, cards, Victory), plan 7 (challenges and pictures), plan 8 (the generic-design hunt and the finish).
+
 ## 2026-11-28 — Look redesign, plan 4: every other station as a bench
 - **Plan:** `docs/superpowers/plans/2026-11-27-look-redesign-4-stations.md` (spec §5.4, §7 and §10). The owner approved plan 3's map and Market ("Looks good, carry on"). Execution ledger with every ruling: `docs/handoff/sdd/ledger-look-redesign-4.md`.
 - **The owner's additions (2026-11-28, C64–C66, for the end of the redesign):** the Benchmarks become one global graph of everyone's AIs, with keys to hide a company's AIs or look at one category; the cosmetics (the Customize window) get a proper redesign that looks much cooler; the investment fund gets a graph of the portfolio growing or shrinking. Recorded in the spec §0 (with Claude's reading of C64: one line per company through its AIs by the day each was made; others' AIs once released or shared, kept after retirement; never an unreleased one) and planned as plan 5. So this plan left the Benchmarks station as it was (a needle-gauge rack would have been thrown away).
