@@ -236,6 +236,24 @@ describe("rivals run their businesses", { timeout: 30_000 }, () => {
     expect(retired.length).toBeGreaterThan(0);
   });
 
+  it("keep every AI they released on the public record, after it retires too, in an older world (C64)", () => {
+    let s = withRivals("balance-test");
+    s = ticks(s, 20);
+    // A world saved before products were marked: what is on sale now carries no mark.
+    s = structuredClone(s);
+    for (const c of rivalsOf(s)) for (const p of Object.values(c.products)) delete p.wentLive;
+    s = ticks(s, 40);
+    const retiredRival = rivalsOf(s).find((c) =>
+      Object.values(c.products).some((p) => p.status === "retired"),
+    );
+    if (!retiredRival) throw new Error("no rival retired an AI in 60 days");
+    const released = Object.values(retiredRival.products)
+      .filter((p) => p.status !== "countdown")
+      .map((p) => p.versionId);
+    const record = projectView(s, "u1").companies.find((c) => c.id === retiredRival.id)?.record;
+    expect(new Set(record?.map((v) => v.id))).toEqual(new Set(released));
+  });
+
   it("take the emergency loan the day cash runs out", () => {
     let s = withRivals();
     const r = rivalById(s, "rival-2");

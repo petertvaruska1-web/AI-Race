@@ -109,18 +109,37 @@ describe("things to buy", () => {
     expect(Math.max(...ys) - Math.min(...ys)).toBeGreaterThan(32);
   });
 
-  it("the fund: says this month's gain or loss", () => {
+  it("the fund: says last month's gain or loss", () => {
     const view = viewOf(trainedWorld(SCORES));
-    const month = view.me.company?.ledger.current;
-    if (!month) throw new Error("no ledger");
-    month.income.investmentGains = 1200;
+    const company = view.me.company;
+    if (!company) throw new Error("no company");
+    // The fund's result is booked into the month that closes at that month's end.
+    const closed = { ...structuredClone(company.ledger.current), month: "2026-12" };
+    closed.income.investmentGains = 1200;
+    company.ledger.months = [closed];
     const { unmount } = render(<FundPanel view={view} />);
+    expect(screen.getByText("Last month")).toBeTruthy();
     expect(screen.getByText("+$1,200")).toBeTruthy();
     unmount();
-    month.income.investmentGains = 0;
-    month.costs.investmentLosses = 800;
+    closed.income.investmentGains = 0;
+    closed.costs.investmentLosses = 800;
     render(<FundPanel view={view} />);
     expect(screen.getByText("−$800")).toBeTruthy();
+  });
+
+  it("the fund: starts its trace on the first day money was in it", () => {
+    const view = viewOf(trainedWorld(SCORES));
+    const company = view.me.company;
+    if (!company) throw new Error("no company");
+    const days = Object.keys(company.history);
+    days.forEach((d, i) => {
+      const sample = company.history[d];
+      if (sample) sample.fund = i < days.length - 3 ? 0 : 100_000 + i * 500;
+    });
+    render(<FundPanel view={view} />);
+    const trace = screen.getByRole("img", { name: "The fund day by day" });
+    const points = (trace.querySelector("polyline")?.getAttribute("points") ?? "").split(" ");
+    expect(points).toHaveLength(3);
   });
 
   it("the fund: says its history starts today without samples", () => {

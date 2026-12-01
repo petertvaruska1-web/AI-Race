@@ -168,6 +168,7 @@ function release(s: WorldState, company: CompanyState, rival: RivalState): void 
         .filter((p) => p.status === "live" && !powersPlan(company, p.id))
         .sort((a, b) => a.launchDay - b.launchDay)[0];
       if (!spare) return;
+      spare.wentLive = true;
       spare.status = "retired";
     }
     const next = rival.upcoming.shift() as PackRelease;
@@ -212,6 +213,7 @@ function release(s: WorldState, company: CompanyState, rival: RivalState): void 
 function tidy(company: CompanyState, day: number): void {
   for (const p of Object.values(company.products)) {
     if (p.status === "live" && p.launchDay < day && !powersPlan(company, p.id)) {
+      p.wentLive = true;
       p.status = "retired";
     }
   }

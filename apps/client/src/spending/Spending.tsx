@@ -480,13 +480,17 @@ export function FundPanel({ view }: { view: WorldView }) {
   const [amount, setAmount] = useState(100_000);
   if (!company) return null;
   // The fund day by day (C66): days recorded before the fund was kept have no value.
-  const values = Object.entries(company.history)
+  const sampled = Object.entries(company.history)
     .map(([day, sample]) => [Number(day), sample.fund] as const)
     .filter((e): e is readonly [number, number] => e[1] !== null)
     .sort((a, b) => a[0] - b[0])
     .map(([, fund]) => fund);
-  const month = company.ledger.current;
-  const net = (month.income.investmentGains ?? 0) - (month.costs.investmentLosses ?? 0);
+  // From the first day money was in it: a long run of zeros would flatten its growth to a step.
+  const first = sampled.findIndex((fund) => fund > 0);
+  const values = first < 0 ? sampled : sampled.slice(first);
+  // A month's result is booked as that month closes, so it shows in the last closed month.
+  const month = company.ledger.months.at(-1);
+  const net = (month?.income.investmentGains ?? 0) - (month?.costs.investmentLosses ?? 0);
   const netText = net > 0 ? `+${formatMoney(net)}` : net < 0 ? `−${formatMoney(-net)}` : "$0";
   return (
     <Module
@@ -503,7 +507,7 @@ export function FundPanel({ view }: { view: WorldView }) {
           size="sm"
         />
         <Readout
-          label="This month"
+          label="Last month"
           value={netText}
           size="sm"
           tone={net > 0 ? "good" : net < 0 ? "danger" : "plain"}
