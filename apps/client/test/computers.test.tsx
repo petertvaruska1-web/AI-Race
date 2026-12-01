@@ -13,7 +13,7 @@ import { useSession } from "../src/store/session.ts";
 import { useWindows } from "../src/store/windows.ts";
 import { WindowHost } from "../src/windows/WindowHost.tsx";
 import { liveGame } from "./mockSocket.ts";
-import { launchedWorld, runningWorld, viewOf } from "./views.ts";
+import { launchedWorld, runningWorld, ticks, viewOf } from "./views.ts";
 
 let game: Awaited<ReturnType<typeof liveGame>>;
 
@@ -93,6 +93,21 @@ describe("computers", () => {
     const panel = screen.getByRole("region", { name: "Computers" });
     expect(within(panel).getByText("Pacific")).toBeTruthy();
     expect(within(panel).getByText("Opens in 40 days")).toBeTruthy();
+  });
+
+  it("shows each data center in its window as a building lit as far as it is built", async () => {
+    const view = viewOf(ticks(withCenters(launchedWorld(), false), 10));
+    render(<WindowHost view={view} />);
+    useWindows.getState().open({ kind: "computers" });
+    const w = await screen.findByRole("dialog", { name: "Computers" });
+    expect(w.querySelector("[data-built]")?.getAttribute("data-built")).toBe("0.25");
+  });
+
+  it("previews the finished building when choosing where to build", async () => {
+    render(<WindowHost view={viewOf(launchedWorld())} />);
+    useWindows.getState().open({ kind: "dataCenter" });
+    const w = await screen.findByRole("dialog", { name: "Build a data center" });
+    expect(w.querySelector("[data-built]")?.getAttribute("data-built")).toBe("1.00");
   });
 
   it("price training with the compute open data centers lend it", async () => {

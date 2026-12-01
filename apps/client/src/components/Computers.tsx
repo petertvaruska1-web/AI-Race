@@ -1,9 +1,12 @@
 import { PLAN_IDS, REGION_NAMES, type WorldView } from "@airace/protocol";
 import { getBalance, paramCount } from "@airace/sim";
 import { useEffect, useState } from "react";
+import { builtFraction } from "../datacenter/buildingStage.ts";
+import { DataCenter3D } from "../datacenter/DataCenter3D.tsx";
 import { dayLabel, formatCount } from "../format.ts";
 import { useSocket } from "../store/session.ts";
 import { useWindows } from "../store/windows.ts";
+import { lampColor } from "../theme/glass.ts";
 import { Button } from "./Button.tsx";
 
 /** Data-center compute lent to training (PFLOP a day): open capacity times the share. */
@@ -63,10 +66,19 @@ function Answered({ served }: { served: number }) {
  * answered, room left, the share of data-center compute lent to training, and
  * the data centers, building or open.
  */
-export function Computers({ view }: { view: WorldView }) {
+export function Computers({
+  view,
+  buildings = false,
+}: {
+  view: WorldView;
+  /** Each data center as a 3D building (in the computers window). */
+  buildings?: boolean;
+}) {
   const socket = useSocket();
   const open = useWindows((s) => s.open);
   const company = view.me.company;
+  const palette = view.companies.find((c) => c.id === company?.id)?.palette;
+  const lamp = palette ? lampColor(palette) : "#4f8cff";
   const trainingShare = company?.compute.trainingShare ?? 0;
   const [share, setShare] = useState(Math.round(trainingShare * 100));
   useEffect(() => setShare(Math.round(trainingShare * 100)), [trainingShare]);
@@ -159,6 +171,14 @@ export function Computers({ view }: { view: WorldView }) {
                   key={d.id}
                   className="rounded-xl border border-border bg-surface-2/50 p-3 text-sm"
                 >
+                  {buildings && (
+                    <DataCenter3D
+                      built={builtFraction(d, view.world.day)}
+                      color={lamp}
+                      size={132}
+                      label={`The data center in ${REGION_NAMES[d.region]}`}
+                    />
+                  )}
                   <div className="flex items-center justify-between gap-3">
                     <span className="font-semibold">{REGION_NAMES[d.region]}</span>
                     <span className="text-muted">

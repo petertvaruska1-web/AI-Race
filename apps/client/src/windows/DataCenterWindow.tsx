@@ -4,10 +4,12 @@ import { useState } from "react";
 import { Button } from "../components/Button.tsx";
 import { Computers, perCustomer } from "../components/Computers.tsx";
 import { INPUT } from "../components/Field.tsx";
+import { DataCenter3D } from "../datacenter/DataCenter3D.tsx";
 import { formatCount, formatMoney } from "../format.ts";
 import { regionCustomers } from "../regions.ts";
 import { useSocket } from "../store/session.ts";
 import { useWindows } from "../store/windows.ts";
+import { lampColor } from "../theme/glass.ts";
 import { WindowFrame, type WindowProps } from "./WindowFrame.tsx";
 
 /** A new data center: where, what it costs and gives, and the button that builds it. */
@@ -23,6 +25,8 @@ export function DataCenterWindow({ entry, view }: WindowProps) {
   const [problem, setProblem] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
   const user = perCustomer(view);
+  const palette = view.companies.find((c) => c.id === view.me.company?.id)?.palette;
+  const lamp = palette ? lampColor(palette) : "#4f8cff";
 
   async function build() {
     setProblem(null);
@@ -54,6 +58,9 @@ export function DataCenterWindow({ entry, view }: WindowProps) {
       title="Build a data center"
       subtitle="Your own computers: faster answers nearby, cheaper serving, and compute to lend to training."
     >
+      <div className="display datacenter-preview">
+        <DataCenter3D built={1} color={lamp} size={210} label="A finished data center" />
+      </div>
       <label className="block text-sm">
         <span className="mb-1 block text-xs font-semibold uppercase tracking-wider text-muted">
           Where
@@ -111,7 +118,7 @@ export function ComputersWindow({ entry, view }: WindowProps) {
       title="Computers"
       subtitle="Where your AIs run: your data centers first, then rented cloud."
     >
-      <Computers view={view} />
+      <Computers view={view} buildings />
     </WindowFrame>
   );
 }

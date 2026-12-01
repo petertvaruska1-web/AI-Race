@@ -4011,4 +4011,11 @@
     margin-bottom: 14px;
     padding: 6px;
   }
+  /* The data center's building in its windows (§8.4). */
+  .datacenter-preview {
+    display: grid;
+    place-items: center;
+    margin-bottom: 16px;
+    padding: 6px;
+  }
 }
