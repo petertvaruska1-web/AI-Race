@@ -1,5 +1,5 @@
 import { randomInt, randomUUID } from "node:crypto";
-import { GoalSpec, NO_GOAL, TEXT_LIMITS, zName } from "@airace/protocol";
+import { type GoalSpec, NO_GOAL, TEXT_LIMITS, zName } from "@airace/protocol";
 import { createWorld, getBalance, type WorldState } from "@airace/sim";
 import { eq } from "drizzle-orm";
 import type { FastifyInstance } from "fastify";
@@ -19,7 +19,6 @@ const CreateWorldBody = z.object({
 });
 const JoinBody = z.object({ code: z.string().trim().min(1).max(32) });
 const NO_SUCH_CODE = "That invite code doesn't match a world.";
-const RIVAL_GOALS = ["bestAi", "beatArch"];
 
 /**
  * Writes a new world: its row, the creator's membership and the starting state
@@ -82,18 +81,13 @@ export function registerWorldRoutes(app: FastifyInstance, ctx: AppContext): void
         const [min, max] = TEXT_LIMITS.worldName;
         return reply.code(400).send({ error: `World names are ${min}–${max} characters.` });
       }
-      const goal = GoalSpec.safeParse(parsed.data.goal ?? NO_GOAL);
-      if (!goal.success) return reply.code(400).send({ error: "That goal isn't valid." });
-      if (RIVAL_GOALS.includes(goal.data.goal.kind) && !ctx.rivals.installed) {
-        return reply
-          .code(400)
-          .send({ error: "Rival goals need the rival AIs, which aren't built yet." });
-      }
+      // Goals and victories are gone (the owner's C67): every new world has none, whatever an
+      // older client asks for.
       const { worldId } = await createWorldRecord(ctx, {
         name: parsed.data.name,
         hostUserId: user.userId,
         hostName: user.displayName,
-        goal: goal.data,
+        goal: NO_GOAL,
         fairMode: parsed.data.fairMode ?? false,
       });
       return { worldId };

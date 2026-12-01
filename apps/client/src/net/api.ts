@@ -1,5 +1,3 @@
-import type { GoalSpec } from "@airace/protocol";
-
 /** The HTTP side of the server: accounts and the world list. Everything else goes over the socket. */
 
 export type Me = { userId: string; displayName: string; wsToken: string };
@@ -65,10 +63,9 @@ export const api = {
   listWorlds: () => call<{ worlds: WorldSummary[] }>("/api/worlds").then((r) => r.worlds),
   /** What this computer has installed: the training data, and the rival AIs. */
   setup: () => call<Setup>("/api/setup"),
-  createWorld: (name: string, goal?: GoalSpec, fairMode?: boolean) =>
+  createWorld: (name: string, fairMode?: boolean) =>
     call<{ worldId: string }>("/api/worlds", {
       name,
-      ...(goal ? { goal } : {}),
       ...(fairMode ? { fairMode } : {}),
     }).then((r) => r.worldId),
   /** The player's own helper key (for "Connect your computer"); never shown as text. */

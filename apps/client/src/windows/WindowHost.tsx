@@ -6,7 +6,6 @@ import { OfferWindow, ProposalWindow, ProposeWindow, TakeWindow } from "../spend
 import { CustomizeWindow, FundAppWindow, SponsorWindow } from "../spending/Spending.tsx";
 import { type OpenWindow, useWindows } from "../store/windows.ts";
 import { DiscoveryWindow } from "../surprises/Discoveries.tsx";
-import { GoalWindow } from "../surprises/Goals.tsx";
 import { InterviewWindow } from "../surprises/Interview.tsx";
 import { LessonsWindow } from "../surprises/Lessons.tsx";
 import { NotebookWindow } from "../surprises/Notebook.tsx";
@@ -85,8 +84,6 @@ function WindowContent({ entry, view }: { entry: OpenWindow; view: WorldView }) 
       return <NotebookWindow entry={entry} view={view} />;
     case "milestones":
       return <MilestonesWindow entry={entry} view={view} />;
-    case "goal":
-      return <GoalWindow entry={entry} view={view} />;
     case "offerLicense":
       return <OfferWindow entry={entry} view={view} versionId={s.versionId} />;
     case "takeLicense":

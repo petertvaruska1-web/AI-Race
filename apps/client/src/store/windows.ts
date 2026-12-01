@@ -31,7 +31,6 @@ export type WindowSpec =
   | { kind: "interview"; interviewId: string }
   | { kind: "notebook" }
   | { kind: "milestones" }
-  | { kind: "goal" }
   | { kind: "offerLicense"; versionId: string }
   | { kind: "takeLicense"; offerId: string }
   | { kind: "propose"; versionId: string }

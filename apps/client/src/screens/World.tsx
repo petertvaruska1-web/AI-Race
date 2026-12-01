@@ -5,7 +5,6 @@ import { useFollowCards } from "../store/cards.ts";
 import { useSocket } from "../store/session.ts";
 import { useFollowVotes } from "../store/votes.ts";
 import { useWorld } from "../store/world.ts";
-import { Victory } from "../surprises/Goals.tsx";
 import { applyBenchTheme } from "../theme/glass.ts";
 import { Arena } from "./Arena.tsx";
 import { Benchmarks } from "./Benchmarks.tsx";
@@ -62,7 +61,6 @@ export function WorldScreen({ route }: { route: WorldRoute }) {
       {route.tab === "rivals" && <Rivals view={view} />}
       {route.tab === "arena" && <Arena view={view} />}
       {route.tab === "directory" && <Directory view={view} />}
-      <Victory view={view} />
     </AppShell>
   );
 }

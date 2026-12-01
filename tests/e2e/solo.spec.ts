@@ -14,25 +14,12 @@ test("a player founds a company, trains an AI, survives a reload and a restart, 
   const lossPoints = async () =>
     Number(await page.getByTestId("loss-chart").getAttribute("data-points"));
 
-  // Phase 4: the goal's victory screen can open at any moment once 1,000 people use the AI;
-  // "Keep playing" takes the player back to where they were.
-  let victory = false;
-  await page.addLocatorHandler(
-    page.getByRole("dialog", { name: "You reached your goal" }),
-    async () => {
-      victory = true;
-      await page.getByRole("button", { name: "Keep playing" }).click();
-    },
-  );
-
-  // 1–2. Sign up, start a world with the goal "Reach 1,000 customers", found a company in a
+  // 1–2. Sign up, start a world (no goal: the owner scrapped goals, C67), found a company in a
   // preset palette.
   await page.goto(stack.url);
   await page.getByRole("textbox").fill("Ana");
   await page.getByRole("button", { name: "Continue" }).click();
   await page.getByLabel("World name").fill("Solo test");
-  await page.getByText("Reach 1,000,000 customers").click();
-  await page.getByLabel("Goal target").fill("1000");
   await page.getByRole("button", { name: "Start" }).click();
   await page.getByPlaceholder("Acme Intelligence").fill("Ember Labs");
   await page.getByRole("button", { name: /Ember/ }).click();
@@ -277,11 +264,9 @@ test("a player founds a company, trains an AI, survives a reload and a restart, 
   const interview = page.getByTestId("interview-result");
   await expect(interview.getByText(/interview/)).toBeVisible({ timeout: 120_000 });
 
-  // 29. The trophy shelf holds what was earned, and the goal was reached along the way.
+  // 29. The trophy shelf holds what was earned.
   await page.getByRole("link", { name: "Company" }).click();
   await expect(page.getByTestId("trophy-shelf")).toContainText("First paying customer");
-  await expect.poll(() => victory, { timeout: 60_000 }).toBe(true);
-  await expect(page.getByTestId("goal-progress")).toContainText("Reached on");
 
   // 30. Coaching: three replies, each liked and given a better answer (six lessons), then a
   // run that trains on them.

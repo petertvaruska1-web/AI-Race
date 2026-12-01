@@ -27,7 +27,6 @@ import { LicensesPanel } from "../spending/Licensing.tsx";
 import { AppsPanel } from "../spending/Spending.tsx";
 import { TeamPanel } from "../spending/Team.tsx";
 import { useWindows } from "../store/windows.ts";
-import { GoalProgress } from "../surprises/Goals.tsx";
 import { TrophyShelf } from "../surprises/Trophies.tsx";
 import { lampColor, useReadable } from "../theme/glass.ts";
 import { gradeColor } from "../windows/ReportWindow.tsx";
@@ -236,7 +235,6 @@ export function Company({ view }: { view: WorldView }) {
             </button>
           )}
         </Panel>
-        <GoalProgress view={view} />
         <TrophyShelf view={view} />
       </div>
 

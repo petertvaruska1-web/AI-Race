@@ -135,8 +135,8 @@ describe("the notebook service", () => {
   });
 });
 
-describe("goals at world creation", () => {
-  it("a world can start with a goal, which its view shows", async () => {
+describe("no goals at world creation (the owner's C67)", () => {
+  it("starts every new world without a goal, whatever is asked", async () => {
     server = await start();
     const guest = await createGuest(server, "Ana");
     const res = await api(server, "/api/worlds", {
@@ -149,27 +149,6 @@ describe("goals at world creation", () => {
     expect(res.status).toBe(200);
     const { worldId } = (await res.json()) as { worldId: string };
     const actor = await server.ctx.worlds.get(worldId);
-    expect(actor.state().goal.spec).toEqual({
-      goal: { kind: "customers", target: 1_000_000 },
-      deadlineYears: 2,
-    });
-  });
-
-  it("a rival goal needs the rival AIs, and a bad goal is refused", async () => {
-    server = await start();
-    const guest = await createGuest(server, "Ana");
-    const create = (goal: unknown) =>
-      api(server as TestServer, "/api/worlds", {
-        body: { name: "Goals", goal },
-        cookie: guest.cookie,
-      });
-    const rival = await create({ goal: { kind: "beatArch" }, deadlineYears: null });
-    expect(rival.status).toBe(400);
-    expect(((await rival.json()) as { error: string }).error).toBe(
-      "Rival goals need the rival AIs, which aren't built yet.",
-    );
-    expect(
-      (await create({ goal: { kind: "customers", target: 5 }, deadlineYears: null })).status,
-    ).toBe(400);
+    expect(actor.state().goal.spec.goal.kind).toBe("none");
   });
 });

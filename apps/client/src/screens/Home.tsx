@@ -1,10 +1,4 @@
-import {
-  type GoalSpec,
-  INVITE_ALPHABET,
-  INVITE_LENGTH,
-  NO_GOAL,
-  TEXT_LIMITS,
-} from "@airace/protocol";
+import { INVITE_ALPHABET, INVITE_LENGTH, TEXT_LIMITS } from "@airace/protocol";
 import { MotionGlobalConfig, motion } from "motion/react";
 import { type FormEvent, useEffect, useState } from "react";
 import { Display } from "../bench/Display.tsx";
@@ -16,7 +10,6 @@ import { ToggleSwitch } from "../bench/ToggleSwitch.tsx";
 import { FAIR_NOTICE } from "../fair.ts";
 import { api, type Me, type WorldSummary } from "../net/api.ts";
 import { go } from "../route.ts";
-import { GoalPicker } from "../surprises/Goals.tsx";
 
 /** How long the ID badge takes to print and slide out of the slot (C62). */
 const PRINT_MS = 700;
@@ -181,8 +174,6 @@ export function Home({
 }) {
   const [worlds, setWorlds] = useState<WorldSummary[] | null>(null);
   const [name, setName] = useState("");
-  const [goal, setGoal] = useState<GoalSpec>(NO_GOAL);
-  const [rivals, setRivals] = useState(false);
   const [fairMode, setFairMode] = useState(false);
   const [code, setCode] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -193,21 +184,13 @@ export function Home({
       .listWorlds()
       .then(setWorlds)
       .catch((err: Error) => setError(err.message));
-    api
-      .setup()
-      .then((s) => setRivals(s.rivals))
-      .catch(() => setRivals(false));
   }, []);
 
   async function create(e: FormEvent) {
     e.preventDefault();
     setError(null);
     try {
-      const worldId = await api.createWorld(
-        name,
-        goal.goal.kind === "none" ? undefined : goal,
-        fairMode,
-      );
+      const worldId = await api.createWorld(name, fairMode);
       go({ screen: "world", worldId, tab: "company" });
     } catch (err) {
       setError((err as Error).message);
@@ -260,7 +243,6 @@ export function Home({
               spellCheck={false}
               onChange={(e) => setName(e.target.value)}
             />
-            <GoalPicker rivals={rivals} onChange={setGoal} />
             <div className="new-world__fair">
               <ToggleSwitch label="Fair mode" checked={fairMode} onChange={setFairMode} />
               {fairMode ? (
