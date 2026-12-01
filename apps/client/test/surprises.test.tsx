@@ -222,6 +222,27 @@ describe("discoveries, the notebook and the trophy shelf", () => {
     );
   });
 
+  it("prints at most three slips and queues the rest", async () => {
+    const before = launchedWorld();
+    const busy = structuredClone(before);
+    for (const id of [
+      "dataCenter",
+      "numberOne",
+      "beatArch",
+      "firstProgram",
+      "gradeA",
+      "customers1m",
+    ] as const)
+      busy.companies.c1?.milestones.push({ id, day: busy.day, detail: null });
+    const { rerender } = render(<Toasts view={viewOf(before)} />);
+    rerender(<Toasts view={viewOf(busy)} />);
+    await waitFor(() => expect(screen.getAllByRole("status")).toHaveLength(3));
+    const first = screen.getAllByRole("status")[0]?.textContent ?? "";
+    fireEvent.click(within(screen.getAllByRole("status")[0] as HTMLElement).getByRole("button"));
+    await waitFor(() => expect(screen.queryByText(first, { exact: false })).toBeNull());
+    await waitFor(() => expect(screen.getAllByRole("status")).toHaveLength(3));
+  });
+
   it("a new finding arrives as a toast", async () => {
     const before = trainedWorld(SCORES);
     const { rerender } = render(<Toasts view={viewOf(before)} />);

@@ -7,7 +7,9 @@ import { useWindows, type WindowSpec } from "../store/windows.ts";
 import { MILESTONE_ICONS } from "../surprises/Trophies.tsx";
 
 const SHOW_MS = 7000;
+/** Slips printed at once; the rest wait their turn (up to QUEUE of them). */
 const MOST = 3;
+const QUEUE = 20;
 
 type Toast = {
   id: string;
@@ -99,7 +101,7 @@ export function Toasts({ view }: { view: WorldView }) {
         opens: { kind: "vote", battleId: b.battleId } as WindowSpec,
       }));
     for (const b of Object.values(ballots)) votedOn.current.add(b.battleId);
-    if (fresh.length > 0) setToasts((t) => [...t, ...fresh].slice(-MOST));
+    if (fresh.length > 0) setToasts((t) => [...t, ...fresh].slice(-QUEUE));
   }, [ballots]);
 
   useEffect(() => {
@@ -193,7 +195,7 @@ export function Toasts({ view }: { view: WorldView }) {
         })),
     ];
     for (const k of keys) known.add(k);
-    if (fresh.length > 0) setToasts((t) => [...t, ...fresh].slice(-MOST));
+    if (fresh.length > 0) setToasts((t) => [...t, ...fresh].slice(-QUEUE));
   }, [
     view.feed,
     view.companies,
@@ -216,7 +218,7 @@ export function Toasts({ view }: { view: WorldView }) {
   return (
     <div className="pointer-events-none fixed top-[100px] right-6 z-30 flex w-80 max-w-[calc(100vw-2rem)] flex-col gap-2.5">
       <AnimatePresence initial={false}>
-        {toasts.map((t) => (
+        {toasts.slice(0, MOST).map((t) => (
           <motion.div
             key={t.id}
             role="status"
