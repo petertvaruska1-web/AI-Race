@@ -51,6 +51,31 @@ describe("windows", () => {
     ).not.toBeNull();
   });
 
+  it("shows a window as a heavy bench panel with push keys and engraved sections", async () => {
+    await openFrom({ kind: "customers" });
+    const w = screen.getByRole("dialog", { name: "Customers" });
+    expect(w.className).toContain("module--heavy");
+    expect(within(w).getByRole("button", { name: "Close" }).className).toContain("push");
+    for (const h of w.querySelectorAll("h3")) expect(h.className).toContain("engrave");
+    expect(w.querySelectorAll("h3").length).toBeGreaterThan(0);
+  });
+
+  it("steps back and closes by keyboard, three deep, giving focus back to the opener", async () => {
+    await openFrom({ kind: "customers" });
+    await userEvent.click(
+      within(screen.getByRole("dialog", { name: "Customers" })).getByRole("button", {
+        name: "Open Students",
+      }),
+    );
+    const second = await screen.findByRole("dialog", { name: "Students" });
+    expect(within(second).getByRole("button", { name: "Back" }).className).toContain("push");
+    await userEvent.keyboard("{Escape}");
+    expect(await screen.findByRole("dialog", { name: "Customers" })).toBeTruthy();
+    await userEvent.keyboard("{Escape}");
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Open it" }));
+  });
+
   it("stack a window opened inside another; Back returns to the first", async () => {
     await openFrom({ kind: "customers" });
     const first = screen.getByRole("dialog", { name: "Customers" });

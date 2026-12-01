@@ -1,6 +1,7 @@
 import type { WorldView } from "@airace/protocol";
 import { motion } from "motion/react";
 import { type ReactNode, useEffect, useId, useRef } from "react";
+import { PushButton } from "../bench/PushButton.tsx";
 import { type OpenWindow, useWindows } from "../store/windows.ts";
 
 export type WindowProps = { entry: OpenWindow; view: WorldView };
@@ -42,7 +43,7 @@ export function WindowFrame({
       aria-modal="true"
       aria-labelledby={titleId}
       tabIndex={-1}
-      className={`window relative max-h-[88vh] w-full overflow-y-auto p-6 outline-none ${wide ? "max-w-4xl" : "max-w-2xl"}`}
+      className={`window module module--heavy window-panel relative max-h-[88vh] w-full overflow-y-auto p-6 outline-none ${wide ? "max-w-4xl" : "max-w-2xl"}`}
       initial={{ opacity: 0, ...start }}
       animate={{ opacity: 1, x: 0, y: 0, scale: 1 }}
       exit={{ opacity: 0, scale: 0.94, transition: { duration: 0.12 } }}
@@ -50,19 +51,29 @@ export function WindowFrame({
     >
       <header className="mb-5 flex items-start gap-3">
         {depth > 1 && (
-          <button type="button" aria-label="Back" onClick={back} className="icon-btn">
+          <PushButton
+            variant="quiet"
+            aria-label="Back"
+            onClick={back}
+            className="window-panel__key"
+          >
             ←
-          </button>
+          </PushButton>
         )}
         <div className="min-w-0 flex-1">
           <h2 id={titleId} className="title-plate player-text">
             {title}
           </h2>
-          {subtitle && <p className="mt-2 text-sm text-muted">{subtitle}</p>}
+          {subtitle && <p className="module__hint mt-2">{subtitle}</p>}
         </div>
-        <button type="button" aria-label="Close" onClick={closeAll} className="icon-btn">
+        <PushButton
+          variant="quiet"
+          aria-label="Close"
+          onClick={closeAll}
+          className="window-panel__key"
+        >
           ✕
-        </button>
+        </PushButton>
       </header>
       {children}
     </motion.section>
@@ -82,7 +93,7 @@ export function GoneWindow({ entry }: { entry: OpenWindow }) {
 export function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section className="mt-6">
-      <h3 className="mb-2 text-xs font-semibold uppercase tracking-wider text-muted">{title}</h3>
+      <h3 className="engrave mb-2.5">{title}</h3>
       {children}
     </section>
   );

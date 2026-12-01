@@ -3972,4 +3972,10 @@
       grid-template-columns: minmax(0, 1fr);
     }
   }
+  /* Windows: heavy panels with screws, their keys as push buttons (design §7.2). */
+  .window-panel__key {
+    min-width: 38px;
+    padding: 6px 10px;
+    font-size: 16px;
+  }
 }
