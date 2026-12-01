@@ -16,8 +16,9 @@ import {
 } from "@airace/protocol";
 import { formatMoney } from "@airace/sim";
 import { motion } from "motion/react";
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useId, useState } from "react";
 import { Display } from "../bench/Display.tsx";
+import { Lamp } from "../bench/Lamp.tsx";
 import { Module } from "../bench/Module.tsx";
 import { PushButton } from "../bench/PushButton.tsx";
 import { Readout } from "../bench/Readout.tsx";
@@ -27,6 +28,8 @@ import { Trace } from "../bench/Trace.tsx";
 import { Button } from "../components/Button.tsx";
 import { INPUT } from "../components/Field.tsx";
 import { Panel } from "../components/Panel.tsx";
+import { Core } from "../core/Core.tsx";
+import { EmblemBadge } from "../emblem/EmblemBadge.tsx";
 import { dayLabel, formatCount } from "../format.ts";
 import { GROUPS } from "../groups.ts";
 import { usePlan } from "../store/plan.ts";
@@ -117,57 +120,149 @@ export function LogoMotion({ motion: m, children }: { motion?: string; children:
   return <>{children}</>;
 }
 
+type Look = { id: string; price: number };
+
+/**
+ * One side of the showroom (C65): a live 3D preview wearing the look being tried on, and a rack
+ * of look cards, each with its own buy or wear key. Trying a look changes only the preview.
+ */
+function Showroom({
+  title,
+  legend,
+  looks,
+  owned,
+  worn,
+  busy,
+  run,
+  preview,
+}: {
+  title: string;
+  legend: string;
+  looks: Look[];
+  owned: string[];
+  worn: string;
+  busy: boolean;
+  run: (cmd: Command) => Promise<boolean>;
+  preview: (look: string) => ReactNode;
+}) {
+  const [trying, setTrying] = useState(worn);
+  const name = useId();
+  return (
+    <Module label={title} aria-label={title} className="showroom__module">
+      <div className="display showroom__stage">{preview(trying)}</div>
+      <div role="radiogroup" aria-label={legend} className="showroom__rack">
+        {looks.map((l) => {
+          const has = owned.includes(l.id);
+          const wearing = worn === l.id;
+          const info = LOOK_NAMES[l.id] ?? { name: l.id, hint: "" };
+          return (
+            <div key={l.id} className="look-card" data-worn={wearing} data-trying={trying === l.id}>
+              <label className="look-card__try">
+                <input
+                  type="radio"
+                  name={name}
+                  className="sr-only"
+                  value={l.id}
+                  aria-label={info.name}
+                  checked={trying === l.id}
+                  onChange={() => setTrying(l.id)}
+                />
+                <Lamp
+                  state={wearing ? "on" : has ? "ready" : "off"}
+                  label={wearing ? "Worn" : has ? "Owned" : "Not owned"}
+                />
+                <span className="look-card__words">
+                  <span className="look-card__name">{info.name}</span>
+                  <span className="look-card__hint">{info.hint}</span>
+                </span>
+              </label>
+              <div className="look-card__foot">
+                <span className="display look-card__price">
+                  <span className="dotface dotface--xs">
+                    {l.price === 0 ? "Free" : formatMoney(l.price)}
+                  </span>
+                </span>
+                <PushButton
+                  variant={wearing ? "quiet" : has ? "secondary" : "primary"}
+                  disabled={busy || wearing}
+                  onClick={() =>
+                    void run(
+                      has ? { type: "useLook", lookId: l.id } : { type: "buyLook", lookId: l.id },
+                    )
+                  }
+                >
+                  {wearing ? "Wearing it" : has ? "Wear it" : `Buy for ${formatMoney(l.price)}`}
+                </PushButton>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    </Module>
+  );
+}
+
 export function CustomizeWindow({ entry, view }: { entry: OpenWindow; view: WorldView }) {
   const company = view.me.company;
   const { run, error, busy } = useCommand(view);
   if (!company) return null;
+  const pub = view.companies.find((c) => c.id === company.id);
+  if (!pub) return null;
+  const latest = company.versions.at(-1);
   const group = (prefix: string) => company.shop.looks.filter((l) => l.id.startsWith(prefix));
-  const section = (title: string, prefix: "orb:" | "logo:") => (
-    <section aria-label={title} className="mb-5">
-      <h3 className="mb-2 font-semibold">{title}</h3>
-      <ul className="grid gap-2 sm:grid-cols-2">
-        {group(prefix).map((l) => {
-          const owned = company.looks.owned.includes(l.id);
-          const worn = company.looks.orb === l.id || company.looks.logo === l.id;
-          const info = LOOK_NAMES[l.id] ?? { name: l.id, hint: "" };
-          return (
-            <li
-              key={l.id}
-              className={`rounded-xl border p-3 ${worn ? "border-brand" : "border-border"}`}
-            >
-              <div className="flex items-center justify-between gap-2">
-                <p className="font-semibold">{info.name}</p>
-                <p className="text-sm text-muted">
-                  {l.price === 0 ? "Free" : formatMoney(l.price)}
-                </p>
-              </div>
-              <p className="text-xs text-muted">{info.hint}</p>
-              <Button
-                variant={worn ? "secondary" : "primary"}
-                disabled={busy || worn}
-                onClick={() =>
-                  void run(
-                    owned ? { type: "useLook", lookId: l.id } : { type: "buyLook", lookId: l.id },
-                  )
-                }
-              >
-                {worn ? "Wearing it" : owned ? "Wear it" : `Buy for ${formatMoney(l.price)}`}
-              </Button>
-            </li>
-          );
-        })}
-      </ul>
-    </section>
-  );
   return (
     <WindowFrame
       entry={entry}
       title="Customize"
-      subtitle="Looks change only how you look, never how your AI scores."
+      subtitle="Looks change only how you look, never how your AI scores. Try one on before you buy."
       wide
     >
-      {section("Orb style", "orb:")}
-      {section("Logo motion", "logo:")}
+      <div className="showroom">
+        <Showroom
+          title="Orb style"
+          legend="Try on an orb style"
+          looks={group("orb:")}
+          owned={company.looks.owned}
+          worn={company.looks.orb}
+          busy={busy}
+          run={run}
+          preview={(look) => (
+            <Core
+              size={240}
+              look={look}
+              label={latest ? `Your AI ${latest.label} wearing it` : "Your spark wearing it"}
+              input={{
+                overall: latest?.overall ?? null,
+                scores: latest?.scores ?? null,
+                traits: latest?.traits ?? null,
+                trainedTokens: latest?.trainedTokens ?? 0,
+                palette: pub.palette,
+                training: null,
+              }}
+            />
+          )}
+        />
+        <Showroom
+          title="Logo motion"
+          legend="Try on a logo motion"
+          looks={group("logo:")}
+          owned={company.looks.owned}
+          worn={company.looks.logo}
+          busy={busy}
+          run={run}
+          preview={(motion) => (
+            <span className="block" data-badge-motion={motion} key={motion}>
+              <EmblemBadge
+                logo={pub.logo}
+                palette={pub.palette}
+                size={170}
+                motion={motion}
+                label={`${pub.name}'s emblem`}
+              />
+            </span>
+          )}
+        />
+      </div>
       <Problem error={error} />
     </WindowFrame>
   );

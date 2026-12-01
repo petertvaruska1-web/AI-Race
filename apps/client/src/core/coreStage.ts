@@ -210,12 +210,12 @@ export function makeCoreStage(params: OrbParams, o: { still: boolean; look?: str
   }
 
   /**
-   * How far the bought look reaches: just past the outer ring, and never less than 2.6 so a look
+   * How far the bought look reaches: just past the outer ring, and never less than 3.2 so a look
    * worn around a bare spark still shows (it is decoration; the spark stays its measured size).
    */
   const reach = () => {
     const count = Math.ceil(p.rings);
-    return Math.max(2.6, count > 0 ? ringRadius(count - 1) + 0.12 : crystalRadius() * 1.3);
+    return Math.max(3.2, count > 0 ? ringRadius(count - 1) + 0.12 : crystalRadius() * 1.3);
   };
 
   /** The bought orb style around the instrument, in its colors and at its size. */

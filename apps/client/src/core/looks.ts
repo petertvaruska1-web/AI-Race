@@ -65,12 +65,19 @@ function nebula(c: Colors, R: number): LookLayer {
   const k = keeper();
   const group = new THREE.Group();
   const glow = k.keep(glowTexture());
-  const tones = [c.main, c.second, c.main.clone().lerp(new THREE.Color("#a855f7"), 0.5)];
+  const violet = new THREE.Color("#c084fc");
+  const tones = [
+    c.main,
+    c.second,
+    c.main.clone().lerp(violet, 0.5),
+    c.second.clone().lerp(violet, 0.4),
+    c.main,
+  ];
   const ring = R * 0.32;
   const size = (R * 0.96 - ring) / Math.SQRT1_2 / 2;
   const clouds = tones.map((color, i) => {
     const sprite = new THREE.Sprite(
-      k.keep(new THREE.SpriteMaterial({ map: glow, color, opacity: 0.32, ...additive })),
+      k.keep(new THREE.SpriteMaterial({ map: glow, color, opacity: 0.7, ...additive })),
     );
     sprite.name = `nebula-cloud-${i}`;
     sprite.scale.setScalar(size * 2);
@@ -79,9 +86,9 @@ function nebula(c: Colors, R: number): LookLayer {
   });
   const update = (t: number) => {
     clouds.forEach((s, i) => {
-      const a = t * 0.15 + i * 2.1;
+      const a = t * 0.15 + i * 1.26;
       s.position.set(Math.cos(a) * ring, Math.sin(a * 0.7) * ring * 0.5, Math.sin(a) * ring);
-      s.material.opacity = 0.26 + 0.1 * Math.sin(t * 0.8 + i);
+      s.material.opacity = 0.6 + 0.2 * Math.sin(t * 0.8 + i);
     });
   };
   return { group, update, dispose: k.dispose };
@@ -92,16 +99,16 @@ function crystal(c: Colors, R: number): LookLayer {
   const k = keeper();
   const group = new THREE.Group();
   const ring = new THREE.Group();
-  ring.rotation.set(1.1, 0.2, 0);
+  ring.rotation.set(0.62, 0.35, 0);
   group.add(ring);
   const size = Math.min(0.24, R * 0.06);
   const radius = R * 0.96 - size * 1.7;
   const geometry = k.keep(new THREE.OctahedronGeometry(size, 0));
   const material = k.keep(
     new THREE.MeshStandardMaterial({
-      color: c.main.clone().lerp(new THREE.Color("#ffffff"), 0.35),
-      emissive: c.second,
-      emissiveIntensity: 0.35,
+      color: c.main.clone().lerp(new THREE.Color("#ffffff"), 0.12),
+      emissive: c.main,
+      emissiveIntensity: 0.55,
       metalness: 0.25,
       roughness: 0.08,
       transparent: true,
@@ -126,10 +133,12 @@ function crystal(c: Colors, R: number): LookLayer {
   return { group, update, dispose: k.dispose };
 }
 
-const RIM_VERTEX = `varying vec3 vNormal;varying vec3 vView;
-void main(){vec4 p=modelViewMatrix*vec4(position,1.0);vNormal=normalize(normalMatrix*normal);vView=normalize(-p.xyz);gl_Position=projectionMatrix*p;}`;
-const RIM_FRAGMENT = `uniform vec3 uMain;uniform vec3 uSecond;uniform float uPulse;varying vec3 vNormal;varying vec3 vView;
-void main(){float rim=pow(1.0-abs(dot(vNormal,vView)),2.4);vec3 c=mix(uMain,uSecond,rim);gl_FragColor=vec4(c*rim*uPulse,rim*uPulse);}`;
+const RIM_VERTEX = `varying vec3 vNormal;varying vec3 vView;varying vec3 vPos;
+void main(){vec4 p=modelViewMatrix*vec4(position,1.0);vNormal=normalize(normalMatrix*normal);vView=normalize(-p.xyz);vPos=normalize(position);gl_Position=projectionMatrix*p;}`;
+const RIM_FRAGMENT = `uniform vec3 uMain;uniform vec3 uSecond;uniform float uPulse;uniform float uTime;varying vec3 vNormal;varying vec3 vView;varying vec3 vPos;
+void main(){float rim=pow(1.0-abs(dot(vNormal,vView)),2.2);
+float flow=0.55+0.45*sin(vPos.y*9.0+uTime*2.6+sin(vPos.x*6.0-uTime*1.7)*2.0)*sin(vPos.z*7.0-uTime*1.9);
+vec3 c=mix(uSecond,uMain,flow);gl_FragColor=vec4(c,min(1.0,rim*uPulse*(0.9+1.4*flow)));}`;
 
 /** A hot rim of light around the core that pulses every 2.2 seconds. */
 function plasma(c: Colors, R: number): LookLayer {
@@ -139,6 +148,7 @@ function plasma(c: Colors, R: number): LookLayer {
     uMain: { value: c.main.clone() },
     uSecond: { value: c.second.clone() },
     uPulse: { value: 1 },
+    uTime: { value: 0 },
   };
   const shell = new THREE.Mesh(
     k.keep(new THREE.SphereGeometry(R * 0.74, 40, 20)),
@@ -156,6 +166,7 @@ function plasma(c: Colors, R: number): LookLayer {
   const update = (t: number) => {
     const beat = 0.5 + 0.5 * Math.sin((t * Math.PI * 2) / 2.2);
     uniforms.uPulse.value = 0.75 + 0.6 * beat ** 2;
+    uniforms.uTime.value = t;
     shell.scale.setScalar(1 + 0.03 * beat);
   };
   update(0);
@@ -164,8 +175,8 @@ function plasma(c: Colors, R: number): LookLayer {
 
 const BAND_VERTEX = `varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}`;
 const BAND_FRAGMENT = `uniform vec3 uMain;uniform vec3 uSecond;uniform float uTime;varying vec2 vUv;
-void main(){float edge=pow(1.0-abs(vUv.y*2.0-1.0),2.0);float wave=0.6+0.4*sin(vUv.x*37.7+uTime*1.3);
-vec3 c=mix(uMain,uSecond,0.5+0.5*sin(vUv.x*12.566+uTime*0.4));float a=edge*wave*0.6;gl_FragColor=vec4(c*a,a);}`;
+void main(){float edge=pow(1.0-abs(vUv.y*2.0-1.0),1.4);float wave=0.6+0.4*sin(vUv.x*37.7+uTime*1.3);
+vec3 c=mix(uMain,uSecond,0.5+0.5*sin(vUv.x*12.566+uTime*0.4));float a=edge*wave*0.95;gl_FragColor=vec4(c,a);}`;
 
 /** A ribbon of light around the core: a strip of `radius` with a gentle wave in its height. */
 function bandGeometry(radius: number, height: number): THREE.BufferGeometry {
@@ -211,7 +222,7 @@ function aurora(c: Colors, R: number): LookLayer {
       ...additive,
     }),
   );
-  const height = R * 0.2;
+  const height = R * 0.3;
   const tilts: [number, number][] = [
     [0.5, 0.3],
     [-0.75, -0.4],
@@ -236,7 +247,7 @@ function aurora(c: Colors, R: number): LookLayer {
 const RAY_VERTEX = `varying float vAlong;uniform float uFrom;uniform float uTo;
 void main(){vAlong=(position.y-uFrom)/(uTo-uFrom);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}`;
 const RAY_FRAGMENT = `uniform vec3 uColor;uniform float uFlare;varying float vAlong;
-void main(){float a=pow(1.0-clamp(vAlong,0.0,1.0),1.6)*(0.3+0.9*uFlare);gl_FragColor=vec4(uColor*a,a);}`;
+void main(){float a=pow(1.0-clamp(vAlong,0.0,1.0),1.3)*(0.45+0.9*uFlare);gl_FragColor=vec4(uColor,min(1.0,a));}`;
 
 /** Twenty-four thin rays bursting from the heart, flaring every 1.6 seconds. */
 function supernova(c: Colors, R: number): LookLayer {
@@ -244,7 +255,7 @@ function supernova(c: Colors, R: number): LookLayer {
   const group = new THREE.Group();
   const from = R * 0.22;
   const to = R * 0.97;
-  const geometry = k.keep(new THREE.CylinderGeometry(R * 0.008, R * 0.016, to - from, 6, 1, true));
+  const geometry = k.keep(new THREE.CylinderGeometry(R * 0.018, R * 0.034, to - from, 8, 1, true));
   geometry.translate(0, (from + to) / 2, 0);
   const uniforms = {
     uColor: { value: c.main.clone().lerp(new THREE.Color("#ffffff"), 0.35) },
@@ -281,6 +292,13 @@ function supernova(c: Colors, R: number): LookLayer {
   return { group, update, dispose: k.dispose };
 }
 
+/** A color as light: deep colors are lifted to a bright tone so additive glows show (C57 glass). */
+function glowing(color: THREE.Color): THREE.Color {
+  const hsl = { h: 0, s: 0, l: 0 };
+  color.getHSL(hsl);
+  return new THREE.Color().setHSL(hsl.h, Math.max(hsl.s, 0.55), Math.max(hsl.l, 0.62));
+}
+
 const BUILDERS: Record<(typeof ORB_LOOKS)[number], (c: Colors, R: number) => LookLayer> = {
   "orb:nebula": nebula,
   "orb:crystal": crystal,
@@ -296,7 +314,10 @@ const BUILDERS: Record<(typeof ORB_LOOKS)[number], (c: Colors, R: number) => Loo
 export function makeLookLayer(look: string, colors: Colors, reach: number): LookLayer | null {
   const build = BUILDERS[look as (typeof ORB_LOOKS)[number]];
   if (!build) return null;
-  const layer = build(colors, Math.min(reach * 1.3, LIMIT));
+  const layer = build(
+    { main: glowing(colors.main), second: glowing(colors.second) },
+    Math.min(reach * 1.3, LIMIT),
+  );
   layer.group.name = `look-${look.slice(4)}`;
   layer.update(0);
   return layer;

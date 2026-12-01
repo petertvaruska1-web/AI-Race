@@ -39,6 +39,49 @@ describe("things to buy", () => {
     );
   });
 
+  it("the showroom: tries an orb style on the live core before buying", async () => {
+    render(<WindowHost view={viewOf(trainedWorld(SCORES))} />);
+    useWindows.getState().open({ kind: "customize" });
+    const w = await screen.findByRole("dialog", { name: /Customize/ });
+    const orbs = within(w).getByRole("region", { name: "Orb style" });
+    const preview = () => orbs.querySelector("[data-core-look]")?.getAttribute("data-core-look");
+    expect(preview()).toBe("orb:classic");
+    const tries = within(orbs).getByRole("radiogroup", { name: "Try on an orb style" });
+    await userEvent.click(within(tries).getByRole("radio", { name: "Aurora" }));
+    expect(preview()).toBe("orb:aurora");
+    expect(commands()).toEqual([]);
+  });
+
+  it("the showroom: wears an owned look and marks the worn one", async () => {
+    const view = viewOf(trainedWorld(SCORES));
+    const company = view.me.company;
+    if (!company) throw new Error("no company");
+    company.looks.owned.push("orb:crystal");
+    render(<WindowHost view={view} />);
+    useWindows.getState().open({ kind: "customize" });
+    const w = await screen.findByRole("dialog", { name: /Customize/ });
+    const orbs = within(w).getByRole("region", { name: "Orb style" });
+    const worn = orbs.querySelector('[data-worn="true"]');
+    expect(worn?.textContent).toContain("Classic");
+    await userEvent.click(within(orbs).getByRole("button", { name: "Wear it" }));
+    await waitFor(() =>
+      expect(commands()).toContainEqual({ type: "useLook", lookId: "orb:crystal" }),
+    );
+  });
+
+  it("the showroom: tries a logo motion on the 3D badge", async () => {
+    render(<WindowHost view={viewOf(trainedWorld(SCORES))} />);
+    useWindows.getState().open({ kind: "customize" });
+    const w = await screen.findByRole("dialog", { name: /Customize/ });
+    const logos = within(w).getByRole("region", { name: "Logo motion" });
+    const tries = within(logos).getByRole("radiogroup", { name: "Try on a logo motion" });
+    await userEvent.click(within(tries).getByRole("radio", { name: "Orbit" }));
+    expect(logos.querySelector("[data-badge-motion]")?.getAttribute("data-badge-motion")).toBe(
+      "logo:orbit",
+    );
+    expect(within(logos).getAllByRole("button", { name: /^Buy for/ }).length).toBeGreaterThan(0);
+  });
+
   it("the fund: shows its balance and invests the amount typed", async () => {
     render(<FundPanel view={viewOf(trainedWorld(SCORES))} />);
     expect(screen.getByTestId("fund").textContent).toBe("$0");
