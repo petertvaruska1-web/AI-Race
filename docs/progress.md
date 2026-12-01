@@ -2,6 +2,12 @@
 
 Newest entries first. Each entry: date, what changed, what's next, open issues.
 
+## 2026-12-01 — Look redesign, plan 6: goals gone, windows, 3D trophies, data center and cards
+- **Plan:** `docs/superpowers/plans/2026-12-01-look-redesign-6-windows-and-objects.md`; ledger `docs/handoff/sdd/ledger-look-redesign-6.md`. The owner saw the Benchmarks graph ("looks good, carry on") and scrapped goals and victories altogether (C67).
+- **Built:** no goals or victory screen (new worlds have none; old worlds still load); windows as heavy panels with push keys and engraved sections; notification slips queue beyond three, the player's own results first; trophies in 3D on a lit shelf; each data center a 3D building lit floor by floor; graphics cards in 3D with turning fans.
+- **Checks:** `npm test` 1042/1042, `npm run check` clean; `npm run e2e` was still running when the session hit its usage limit — run it again. A fresh review found nothing critical or important; two small fixes are first for next session (goal news slips in old worlds; raised Back/Close keys), the rest are in the ledger.
+- **Next:** those two fixes and the e2e run, then plan 7 (paced challenges and pictures), then plan 8 (the generic-design hunt and the finish).
+
 ## 2026-12-01 — Look redesign, plan 5: the owner's additions (C64–C66)
 - **Plan:** `docs/superpowers/plans/2026-11-28-look-redesign-5-owner-additions.md` (spec §0 C64–C66, §8.4, §10, §13). The owner said "continue, do what you need to" after plan 4. Execution ledger with every ruling: `docs/handoff/sdd/ledger-look-redesign-5.md`.
 - **Benchmarks as one global graph (C64):** every company's AIs on one graph by the day each was made, at its measured score. A twelve-position selector shows the overall score or one of the eight categories, and a switch per company hides or shows its AIs. Each company's newest AI carries its score on to today as a faint dashed line. Your own AIs are points you can pick, and your chosen AI's overall score and eight categories stand beside the graph (the chosen category's row lit). Other companies' AIs come from a new public record: every AI a company released (on sale, now or before) or shared. An AI still in its countdown never appears (R2), and in a world saved before this, products retired back then stay out.
