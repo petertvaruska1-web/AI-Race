@@ -159,9 +159,9 @@ export function makeTrophyStage(earned: MilestoneId[], o: { still: boolean }): T
     // Fit the whole shelf with a little room, seen slightly from above.
     const half = width / 2 + 0.4;
     const fov = THREE.MathUtils.degToRad(camera.fov / 2);
-    const distance = Math.max(half / (Math.tan(fov) * camera.aspect), 1.4 / Math.tan(fov)) + 1;
-    camera.position.set(0, 1.3, distance);
-    camera.lookAt(0, 0.35, 0);
+    const distance = Math.max(half / (Math.tan(fov) * camera.aspect), 1.1 / Math.tan(fov)) + 0.4;
+    camera.position.set(0, 1.05, distance);
+    camera.lookAt(0, 0.5, 0);
   }
 
   function setEarned(ids: MilestoneId[]): void {
