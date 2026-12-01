@@ -8,18 +8,24 @@ export function Trace({
   values,
   label,
   zeroLine = false,
+  fit = false,
   className = "",
 }: {
   values: number[];
   label: string;
   zeroLine?: boolean;
+  /** Span the values' own range (with headroom) instead of starting from zero. */
+  fit?: boolean;
   className?: string;
 }) {
   const gradient = `trace${useId().replace(/[^a-zA-Z0-9_-]/g, "")}`;
   const w = 280;
   const h = 64;
-  const lo = Math.min(0, ...values);
-  const hi = Math.max(0, ...values);
+  const min = Math.min(...values);
+  const max = Math.max(...values);
+  const pad = fit ? (max - min || Math.max(1, Math.abs(max) * 0.1)) * 0.1 : 0;
+  const lo = fit ? min - pad : Math.min(0, min);
+  const hi = fit ? max + pad : Math.max(0, max);
   const y = (v: number) => (hi === lo ? h / 2 : h - 4 - ((v - lo) / (hi - lo)) * (h - 8));
   const x = (i: number) => (values.length < 2 ? w / 2 : (i / (values.length - 1)) * w);
   const points = values.map((v, i) => `${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(" ");

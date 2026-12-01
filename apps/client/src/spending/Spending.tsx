@@ -20,8 +20,10 @@ import { type ReactNode, useState } from "react";
 import { Display } from "../bench/Display.tsx";
 import { Module } from "../bench/Module.tsx";
 import { PushButton } from "../bench/PushButton.tsx";
+import { Readout } from "../bench/Readout.tsx";
 import { Slider } from "../bench/Slider.tsx";
 import { ToggleSwitch } from "../bench/ToggleSwitch.tsx";
+import { Trace } from "../bench/Trace.tsx";
 import { Button } from "../components/Button.tsx";
 import { INPUT } from "../components/Field.tsx";
 import { Panel } from "../components/Panel.tsx";
@@ -460,38 +462,66 @@ export function FundPanel({ view }: { view: WorldView }) {
   const { run, error, busy } = useCommand(view);
   const [amount, setAmount] = useState(100_000);
   if (!company) return null;
+  // The fund day by day (C66): days recorded before the fund was kept have no value.
+  const values = Object.entries(company.history)
+    .map(([day, sample]) => [Number(day), sample.fund] as const)
+    .filter((e): e is readonly [number, number] => e[1] !== null)
+    .sort((a, b) => a[0] - b[0])
+    .map(([, fund]) => fund);
+  const month = company.ledger.current;
+  const net = (month.income.investmentGains ?? 0) - (month.costs.investmentLosses ?? 0);
+  const netText = net > 0 ? `+${formatMoney(net)}` : net < 0 ? `−${formatMoney(-net)}` : "$0";
   return (
-    <Panel
-      title="Investment fund"
+    <Module
+      label="Investment fund"
       aria-label="Investment fund"
+      className="money-fund"
       hint="Park spare cash: it usually grows a little each month, and sometimes dips. A shortfall at a month's end is covered from it."
     >
-      <p className="font-display text-2xl font-bold" data-testid="fund">
-        {formatMoney(company.fund.balance)}
-      </p>
-      <div className="mt-3 flex flex-wrap items-center gap-2">
+      <div className="money-fund__top">
+        <Readout
+          label="In the fund"
+          value={formatMoney(company.fund.balance)}
+          testId="fund"
+          size="sm"
+        />
+        <Readout
+          label="This month"
+          value={netText}
+          size="sm"
+          tone={net > 0 ? "good" : net < 0 ? "danger" : "plain"}
+        />
+      </div>
+      {values.length < 2 ? (
+        <p className="money-note">The fund's history starts today.</p>
+      ) : (
+        <Display className="money-fund__trace">
+          <Trace values={values} label="The fund day by day" fit />
+        </Display>
+      )}
+      <div className="money-fund__controls">
         <input
           type="number"
           aria-label="Amount"
           min={1}
           step={10_000}
-          className={`${INPUT} w-40`}
+          className="display-input money-fund__amount"
           value={amount}
           onChange={(e) => setAmount(Math.max(1, Math.round(Number(e.target.value) || 0)))}
         />
-        <Button disabled={busy} onClick={() => void run({ type: "invest", amount })}>
+        <PushButton disabled={busy} onClick={() => void run({ type: "invest", amount })}>
           Invest
-        </Button>
-        <Button
+        </PushButton>
+        <PushButton
           variant="secondary"
           disabled={busy || company.fund.balance <= 0}
           onClick={() => void run({ type: "withdraw", amount })}
         >
           Withdraw
-        </Button>
+        </PushButton>
       </div>
       <Problem error={error} />
-    </Panel>
+    </Module>
   );
 }
 

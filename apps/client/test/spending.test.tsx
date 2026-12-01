@@ -47,6 +47,46 @@ describe("things to buy", () => {
     await waitFor(() => expect(commands()).toContainEqual({ type: "invest", amount: 25_000 }));
   });
 
+  it("the fund: draws its balance day by day, scaled to its own range", () => {
+    const view = viewOf(trainedWorld(SCORES));
+    const company = view.me.company;
+    if (!company) throw new Error("no company");
+    const balances = [100_000, 101_000, 101_500, 103_000];
+    const days = Object.keys(company.history).slice(-4);
+    expect(days).toHaveLength(4);
+    days.forEach((d, i) => {
+      const sample = company.history[d];
+      if (sample) sample.fund = balances[i] ?? 0;
+    });
+    render(<FundPanel view={view} />);
+    const trace = screen.getByRole("img", { name: "The fund day by day" });
+    const ys = (trace.querySelector("polyline")?.getAttribute("points") ?? "")
+      .split(" ")
+      .map((p) => Number(p.split(",")[1]));
+    expect(Math.max(...ys) - Math.min(...ys)).toBeGreaterThan(32);
+  });
+
+  it("the fund: says this month's gain or loss", () => {
+    const view = viewOf(trainedWorld(SCORES));
+    const month = view.me.company?.ledger.current;
+    if (!month) throw new Error("no ledger");
+    month.income.investmentGains = 1200;
+    const { unmount } = render(<FundPanel view={view} />);
+    expect(screen.getByText("+$1,200")).toBeTruthy();
+    unmount();
+    month.income.investmentGains = 0;
+    month.costs.investmentLosses = 800;
+    render(<FundPanel view={view} />);
+    expect(screen.getByText("−$800")).toBeTruthy();
+  });
+
+  it("the fund: says its history starts today without samples", () => {
+    const view = viewOf(trainedWorld(SCORES));
+    for (const sample of Object.values(view.me.company?.history ?? {})) sample.fund = null;
+    render(<FundPanel view={view} />);
+    expect(screen.getByText("The fund's history starts today.")).toBeTruthy();
+  });
+
   it("partner apps need an AI on sale, then fund the chosen kind on it", async () => {
     render(<WindowHost view={viewOf(trainedWorld(SCORES))} />);
     useWindows.getState().open({ kind: "fundApp" });
