@@ -2,6 +2,7 @@ import { MILESTONE_NAMES, type MilestoneId, type WorldView } from "@airace/proto
 import { motion } from "motion/react";
 import { dayLabel } from "../format.ts";
 import { useWindows } from "../store/windows.ts";
+import { TrophyShelf3D } from "../trophies/TrophyShelf3D.tsx";
 import { Section, WindowFrame, type WindowProps } from "../windows/WindowFrame.tsx";
 
 export const MILESTONE_ICONS: Record<MilestoneId, string> = {
@@ -28,25 +29,23 @@ export function TrophyShelf({ view }: { view: WorldView }) {
     <button
       type="button"
       onClick={(e) => open({ kind: "milestones" }, e.currentTarget)}
-      className="window w-full px-4 py-3 text-left"
+      className="module module--thin trophy-shelf"
       aria-label="Trophy shelf"
       data-testid="trophy-shelf"
     >
-      <span className="block text-[11px] font-semibold uppercase tracking-wider text-muted">
-        Trophy shelf
-      </span>
-      <ul className="mt-2 flex flex-wrap gap-3">
+      <span className="engrave">Trophy shelf</span>
+      <TrophyShelf3D earned={earned.map((m) => m.id)} height={78} />
+      <ul className="trophy-shelf__names">
         {earned.map((m, k) => (
           <motion.li
             key={m.id}
-            className="flex items-center gap-2 text-sm"
+            className="trophy-shelf__name"
             initial={{ scale: 0.6, opacity: 0 }}
             animate={{ scale: 1, opacity: 1 }}
             transition={{ type: "spring", stiffness: 320, damping: 20, delay: 0.04 * k }}
           >
-            <span aria-hidden="true">{MILESTONE_ICONS[m.id]}</span>
-            <span className="font-semibold">{MILESTONE_NAMES[m.id]}</span>
-            <span className="text-xs text-muted">{dayLabel(m.day)}</span>
+            <span>{MILESTONE_NAMES[m.id]}</span>
+            <span className="trophy-shelf__day">{dayLabel(m.day)}</span>
           </motion.li>
         ))}
       </ul>
@@ -59,6 +58,9 @@ export function MilestonesWindow({ entry, view }: WindowProps) {
   const earned = view.me.company?.milestones ?? [];
   return (
     <WindowFrame entry={entry} title="Trophy shelf" subtitle={`${earned.length} earned`}>
+      <div className="display trophy-window__shelf">
+        <TrophyShelf3D earned={earned.map((m) => m.id)} height={190} />
+      </div>
       <Section title="Earned">
         <ul className="space-y-3">
           {earned.map((m) => (
