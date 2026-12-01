@@ -11,7 +11,9 @@ import {
   useCards,
 } from "../store/cards.ts";
 import { useWindows } from "../store/windows.ts";
+import { lampColor } from "../theme/glass.ts";
 import { WindowFrame, type WindowProps } from "../windows/WindowFrame.tsx";
+import { Card3D } from "./Card3D.tsx";
 
 export const NO_CARD = "Connect your computer to do this.";
 
@@ -132,6 +134,8 @@ export function CardsPanel({ view }: { view: WorldView }) {
       .catch(() => setKey(null));
   }, []);
   const online = cards.filter((c) => c.online);
+  const palette = view.companies.find((c) => c.id === view.me.company?.id)?.palette;
+  const lamp = palette ? lampColor(palette) : "#4f8cff";
   const connect = key
     ? `airace-helper://connect?url=${encodeURIComponent(location.origin)}&key=${encodeURIComponent(key)}`
     : null;
@@ -146,6 +150,12 @@ export function CardsPanel({ view }: { view: WorldView }) {
       <ul className="divide-y divide-border">
         {keyed(cards).map(({ key, card: c }) => (
           <li key={key} className="flex items-center gap-3 py-2">
+            <Card3D
+              vramMb={c.vramMb}
+              working={c.online}
+              color={lamp}
+              label={`${c.playerName}'s graphics card`}
+            />
             <span
               aria-hidden
               className={`inline-block h-2 w-2 rounded-full ${c.online ? "bg-good" : "bg-border"}`}

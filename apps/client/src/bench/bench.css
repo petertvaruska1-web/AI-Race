@@ -4018,4 +4018,11 @@
     margin-bottom: 16px;
     padding: 6px;
   }
+  /* A graphics card in 3D in the cards window (§8.4). */
+  .card-3d {
+    display: block;
+    flex: none;
+    width: 132px;
+    height: 66px;
+  }
 }

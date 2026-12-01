@@ -134,6 +134,24 @@ describe("the cards window", () => {
   });
 });
 
+describe("the cards in 3D (§8.4)", () => {
+  it("shows each card as a 3D card whose fans turn while it is connected", () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => new Response(JSON.stringify({ key: "k" }), { status: 200 })),
+    );
+    cardsAre([card({ vramMb: 12_288 }), card({ userId: "u2", playerName: "Ben", online: false })], {
+      maxBrain: "medium",
+      tokensPerSecond: 90_000,
+    });
+    render(<CardsPanel view={viewOf(runningWorld("balance-v2"))} />);
+    const ana = screen.getByText("Ana").closest("li") as HTMLElement;
+    const ben = screen.getByText("Ben").closest("li") as HTMLElement;
+    expect(ana.querySelector("[data-card]")?.getAttribute("data-card")).toBe("3 fans, working");
+    expect(ben.querySelector("[data-card]")?.getAttribute("data-card")).toBe("2 fans, idle");
+  });
+});
+
 describe("following the cards", () => {
   it("asks for the cards and the limit, then follows changes", async () => {
     const stop = useCards.getState().follow(game.socket, "w1");
