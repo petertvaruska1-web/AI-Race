@@ -1,6 +1,6 @@
 # The look redesign ("Instrument bench") — design
 
-**Date:** 2026-11-26 · **Owner decisions:** C57–C66 (§0) · **Applies to:** the web client `apps/client` (every screen, window and object), plus the small protocol, sim and server changes it needs (§13) · **Before:** the ultimate game document (`docs/handoff/next-steps.md`), whose screenshots must show this look.
+**Date:** 2026-11-26 · **Owner decisions:** C57–C67 (§0) · **Applies to:** the web client `apps/client` (every screen, window and object), plus the small protocol, sim and server changes it needs (§13) · **Before:** the ultimate game document (`docs/handoff/next-steps.md`), whose screenshots must show this look.
 
 ## 0. Owner decisions (2026-11-26)
 
@@ -23,7 +23,7 @@ Answered in the interview (multiple-choice questions and three live mockups, all
 | C59 | **AI challenges take about a minute to watch**, with a "faster" button and "skip to the result" always there. Applies to Playground games, Arena battles and press showcases. |
 | C60 | **The look is "B · Instrument bench"** (picked from three live looks after comparing A and B many times): machined metal frames with screws, engraved labels, knobs, switches and push buttons with lamps, recessed dark displays with glowing dot-matrix readouts, the AI inside geared metal rings, a station knob that turns when you change screens. Reference: `directions.html`, look B. |
 | C61 | **Founding happens on one bench, exactly as in the mockup** (`founding.html`): a dot-matrix name plate, two color dials with brightness sliders and twelve quick-color cartridges, the emblem press with the 3D badge, the knobs, symbol keys, sliders and switches, the players and invite modules, and a lever you pull down to found the company. No guide light and no step-by-step. |
-| C62 | **The lab door:** you sign in by typing your name onto a lab ID badge that prints; your worlds hang as lit panels on a wall rack; a new world is set up on a small bench (name plate, goal knob, Fair mode switch); joining a friend uses a keypad for the code. |
+| C62 | **The lab door:** you sign in by typing your name onto a lab ID badge that prints; your worlds hang as lit panels on a wall rack; a new world is set up on a small bench (name plate, goal knob (removed by C67), Fair mode switch); joining a friend uses a keypad for the code. |
 | C63 | **New pictures in the lab style replace every emoji** (about 90: the Story Dice faces, the pattern puzzles' animals, the trophy marks, the game and sponsor marks), in one consistent style: engraved on the 3D dice and trophies, lit on the displays. |
 
 Added by the owner on 2026-11-28, while plan 4 was being built ("keep this in mind and have it fixed by the time the redesign is done"):
@@ -33,6 +33,12 @@ Added by the owner on 2026-11-28, while plan 4 was being built ("keep this in mi
 | C64 | **Benchmarks become one global graph:** everyone's AIs recorded and compared at the same time, and the player toggles what they see: hide a company's AIs, or look at one category only (coding, for example). It replaces the per-version gauges of §10. |
 | C65 | **The cosmetics get a proper redesign and look much cooler** (the Customize window: orb styles and logo motions, what you buy and how you try it on). |
 | C66 | **The investment fund gets a graph** of the portfolio growing or shrinking. |
+
+Added by the owner on 2026-12-01, after seeing the global graph:
+
+| # | Decision |
+|---|---|
+| C67 | **Goals and victories are scrapped altogether.** No goal is chosen for a new world, no goal progress is shown, and there is no victory screen. Trophies (earned milestones) stay. |
 
 Claude's reading of C64 (the owner can veto it): the graph's line for each company runs through its AIs by the day each was made, at each AI's measured score (overall, or the chosen category). Other companies' AIs appear once they are released or shared, and stay on the graph after they are retired (a public record); your own AIs all appear, released or not. Unreleased AIs of others never appear (R2).
 
@@ -167,7 +173,7 @@ All 30 window kinds (`store/windows.ts`) keep their content, their stacking and 
 - **Toasts** print out of a slot under the top strip as paper-like slips with a lamp color by kind, and slide away.
 - **Warnings that need the player** (the rescue offer, servers leaving questions unanswered) are hazard plates under the top strip, each with a blinking red lamp and its push button.
 - **World chat** is an intercom module that slides up from the station column: a speaker grille, a display with the messages, a typing display and a "send" push button.
-- **The Victory ceremony** (`surprises/Goals.tsx`) keeps its content in a large panel with the emblem badge and trophies in 3D.
+- ~~The Victory ceremony~~: scrapped with the goals (C67).
 
 ## 8. The 3D objects (B5, G4)
 
