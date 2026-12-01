@@ -7,6 +7,20 @@ import { useWindows, type WindowSpec } from "../store/windows.ts";
 import { MILESTONE_ICONS } from "../surprises/Trophies.tsx";
 
 const SHOW_MS = 7000;
+/** What a slip is about: the player's own results first, then the news (a busy month end). */
+const FIRST = ["report-", "milestone-", "vote-", "proposal-", "battle-", "discovery-"];
+const rank = (t: Toast) => {
+  const k = FIRST.findIndex((p) => t.id.startsWith(p));
+  return k < 0 ? FIRST.length : k;
+};
+/** The waiting slips in the order they print: by what they are about, then oldest first. */
+function inTurn(all: Toast[]): Toast[] {
+  return all
+    .map((t, i) => ({ t, i }))
+    .sort((a, b) => rank(a.t) - rank(b.t) || a.i - b.i)
+    .map(({ t }) => t);
+}
+
 /** Slips printed at once; the rest wait their turn (up to QUEUE of them). */
 const MOST = 3;
 const QUEUE = 20;
@@ -211,45 +225,48 @@ export function Toasts({ view }: { view: WorldView }) {
 
   useEffect(() => {
     if (toasts.length === 0) return;
-    const t = setTimeout(() => setToasts((all) => all.slice(1)), SHOW_MS);
+    const shown = inTurn(toasts)[0];
+    const t = setTimeout(() => setToasts((all) => all.filter((x) => x.id !== shown?.id)), SHOW_MS);
     return () => clearTimeout(t);
   }, [toasts]);
 
   return (
     <div className="pointer-events-none fixed top-[100px] right-6 z-30 flex w-80 max-w-[calc(100vw-2rem)] flex-col gap-2.5">
       <AnimatePresence initial={false}>
-        {toasts.slice(0, MOST).map((t) => (
-          <motion.div
-            key={t.id}
-            role="status"
-            layout
-            initial={{ opacity: 0, y: -22, scaleY: 0.6 }}
-            animate={{ opacity: 1, y: 0, scaleY: 1 }}
-            exit={{ opacity: 0, y: -14 }}
-            transition={{ type: "spring", stiffness: 380, damping: 32 }}
-            className="slip pointer-events-auto relative"
-          >
-            {t.burst && <Burst color={t.good ? "var(--good)" : "var(--danger)"} />}
-            <button
-              type="button"
-              onClick={(e) => {
-                setToasts((all) => all.filter((x) => x.id !== t.id));
-                open(t.opens, e.currentTarget);
-              }}
-              className="flex w-full items-start gap-3 px-4 pt-3.5 pb-3 text-left"
+        {inTurn(toasts)
+          .slice(0, MOST)
+          .map((t) => (
+            <motion.div
+              key={t.id}
+              role="status"
+              layout
+              initial={{ opacity: 0, y: -22, scaleY: 0.6 }}
+              animate={{ opacity: 1, y: 0, scaleY: 1 }}
+              exit={{ opacity: 0, y: -14 }}
+              transition={{ type: "spring", stiffness: 380, damping: 32 }}
+              className="slip pointer-events-auto relative"
             >
-              <span
-                aria-hidden="true"
-                className="lamp mt-1"
-                data-state={t.good ? "ready" : "problem"}
-              />
-              <span>
-                <span className="slip__label">{t.label}</span>
-                <span className="player-text block font-semibold leading-snug">{t.headline}</span>
-              </span>
-            </button>
-          </motion.div>
-        ))}
+              {t.burst && <Burst color={t.good ? "var(--good)" : "var(--danger)"} />}
+              <button
+                type="button"
+                onClick={(e) => {
+                  setToasts((all) => all.filter((x) => x.id !== t.id));
+                  open(t.opens, e.currentTarget);
+                }}
+                className="flex w-full items-start gap-3 px-4 pt-3.5 pb-3 text-left"
+              >
+                <span
+                  aria-hidden="true"
+                  className="lamp mt-1"
+                  data-state={t.good ? "ready" : "problem"}
+                />
+                <span>
+                  <span className="slip__label">{t.label}</span>
+                  <span className="player-text block font-semibold leading-snug">{t.headline}</span>
+                </span>
+              </button>
+            </motion.div>
+          ))}
       </AnimatePresence>
     </div>
   );
