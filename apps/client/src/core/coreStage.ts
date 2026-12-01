@@ -3,6 +3,7 @@ import type { OrbParams } from "../orb/params.ts";
 import type { Stage3D } from "../three/engine.ts";
 import { gearRing } from "../three/gear.ts";
 import { metal } from "../three/materials.ts";
+import { glowTexture, type LookLayer, makeLookLayer } from "./looks.ts";
 
 // The AI core in 3D (design §8.1, C60): a faceted crystal with a glowing heart, held by geared
 // metal rings. Everything about how it looks comes from the measurements through `orbParams`
@@ -42,25 +43,6 @@ void main(){
   #include <colorspace_fragment>
 }`;
 
-/** A soft round light for the halo and the sparks (no canvas needed). */
-function glowTexture(): THREE.DataTexture {
-  const n = 64;
-  const data = new Uint8Array(n * n * 4);
-  for (let y = 0; y < n; y++)
-    for (let x = 0; x < n; x++) {
-      const d = Math.hypot(x - n / 2 + 0.5, y - n / 2 + 0.5) / (n / 2);
-      const a = Math.max(0, 1 - d) ** 2;
-      const i = (y * n + x) * 4;
-      data[i] = 255;
-      data[i + 1] = 255;
-      data[i + 2] = 255;
-      data[i + 3] = Math.round(a * 255);
-    }
-  const texture = new THREE.DataTexture(data, n, n);
-  texture.needsUpdate = true;
-  return texture;
-}
-
 type Mote = { pos: THREE.Vector3; vel: THREE.Vector3; life: number; color: THREE.Color };
 
 /** Picks a color by share (shares add up to 1). */
@@ -81,12 +63,17 @@ const MAX_REACH = 5.1;
 export type CoreStage = Stage3D & {
   setParams(p: OrbParams): void;
   setStill(still: boolean): void;
+  /** Wears a bought orb style (C65); rebuilt only when the look, colors or size change. */
+  setLook(look: string): void;
 };
 
 /** Builds the core for `params`; `still` draws it without moving (reduced motion, lighter graphics). */
-export function makeCoreStage(params: OrbParams, o: { still: boolean }): CoreStage {
+export function makeCoreStage(params: OrbParams, o: { still: boolean; look?: string }): CoreStage {
   let p = params;
   let still = o.still;
+  let look = o.look ?? "orb:classic";
+  let layer: LookLayer | null = null;
+  let worn = "";
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(30, 1, 0.1, 50);
   // The camera stays where the largest possible instrument fits (12 rings around the biggest
@@ -222,6 +209,34 @@ export function makeCoreStage(params: OrbParams, o: { still: boolean }): CoreSta
     halo.scale.setScalar(radius * (3.2 + 2.6 * p.glowSoftness));
   }
 
+  /**
+   * How far the bought look reaches: just past the outer ring, and never less than 2.6 so a look
+   * worn around a bare spark still shows (it is decoration; the spark stays its measured size).
+   */
+  const reach = () => {
+    const count = Math.ceil(p.rings);
+    return Math.max(2.6, count > 0 ? ringRadius(count - 1) + 0.12 : crystalRadius() * 1.3);
+  };
+
+  /** The bought orb style around the instrument, in its colors and at its size. */
+  function wear(): void {
+    const main = p.colors[0] ?? "#ffffff";
+    const second = p.colors.at(-1) ?? "#ffffff";
+    const next = `${look}|${main}|${second}|${reach().toFixed(2)}`;
+    if (next === worn) return;
+    worn = next;
+    if (layer) {
+      rig.remove(layer.group);
+      layer.dispose();
+    }
+    layer = makeLookLayer(
+      look,
+      { main: new THREE.Color(main), second: new THREE.Color(second) },
+      reach(),
+    );
+    if (layer) rig.add(layer.group);
+  }
+
   function build(): void {
     const next = `${Math.ceil(p.rings)}|${p.ringDetail.toFixed(3)}|${crystalRadius().toFixed(3)}`;
     if (next !== shape) {
@@ -229,6 +244,7 @@ export function makeCoreStage(params: OrbParams, o: { still: boolean }): CoreSta
       buildRings();
     }
     tune();
+    wear();
   }
   build();
 
@@ -319,6 +335,7 @@ export function makeCoreStage(params: OrbParams, o: { still: boolean }): CoreSta
           const arrived = m.vel.dot(m.pos) < 0 && m.pos.length() < r;
           return m.life > 0 && !arrived;
         });
+        layer?.update(t);
         // An AI that often slips flickers now and then.
         const dim = Math.random() < p.flicker * 0.03 ? 0.55 : 1;
         U.uDim.value = dim;
@@ -343,7 +360,12 @@ export function makeCoreStage(params: OrbParams, o: { still: boolean }): CoreSta
     setStill(next) {
       still = next;
     },
+    setLook(next) {
+      look = next;
+      wear();
+    },
     dispose() {
+      layer?.dispose();
       for (const r of rings) r.mesh.geometry.dispose();
       for (const m of ringMaterials) m.dispose();
       crystal.geometry.dispose();

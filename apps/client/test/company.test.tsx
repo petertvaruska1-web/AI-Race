@@ -106,6 +106,15 @@ describe("company screen clicks", () => {
       </>,
     );
 
+  it("wears the bought orb style on the core itself", () => {
+    const view = viewOf(launchedWorld());
+    const company = view.me.company;
+    if (!company) throw new Error("no company");
+    company.looks.orb = "orb:aurora";
+    const { container } = render(<Company view={view} />);
+    expect(container.querySelector('[data-core-look="orb:aurora"]')).toBeTruthy();
+  });
+
   it("opens the AI's window from the orb", async () => {
     const view = viewOf(trainedWorld(SCORES));
     const label = view.me.company?.versions[0]?.label;

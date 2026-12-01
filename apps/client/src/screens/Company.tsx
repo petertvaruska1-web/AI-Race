@@ -24,7 +24,7 @@ import { arrivalsFrom } from "../orb/params.ts";
 import { leaderTops } from "../regions.ts";
 import { go } from "../route.ts";
 import { LicensesPanel } from "../spending/Licensing.tsx";
-import { AppsPanel, OrbFrame } from "../spending/Spending.tsx";
+import { AppsPanel } from "../spending/Spending.tsx";
 import { TeamPanel } from "../spending/Team.tsx";
 import { useWindows } from "../store/windows.ts";
 import { GoalProgress } from "../surprises/Goals.tsx";
@@ -58,6 +58,7 @@ export function Company({ view }: { view: WorldView }) {
   const orb = (
     <Core
       size={300}
+      look={company.looks.orb}
       label={latest ? `Your AI ${latest.label}` : "A spark: your first AI is waiting to be trained"}
       input={{
         overall: latest?.overall ?? null,
@@ -113,21 +114,19 @@ export function Company({ view }: { view: WorldView }) {
         className="company-core flex min-w-0 flex-col items-center gap-3 text-center"
       >
         <div className="core-cradle">
-          <OrbFrame look={company.looks.orb} color={pub.palette.primary}>
-            {latest ? (
-              <button
-                type="button"
-                aria-label={`About your AI ${latest.label}`}
-                title="Open your AI"
-                onClick={(e) => open({ kind: "ai", versionId: latest.id }, e.currentTarget)}
-                className="orb-button rounded-full"
-              >
-                {orb}
-              </button>
-            ) : (
-              orb
-            )}
-          </OrbFrame>
+          {latest ? (
+            <button
+              type="button"
+              aria-label={`About your AI ${latest.label}`}
+              title="Open your AI"
+              onClick={(e) => open({ kind: "ai", versionId: latest.id }, e.currentTarget)}
+              className="orb-button rounded-full"
+            >
+              {orb}
+            </button>
+          ) : (
+            orb
+          )}
         </div>
         {latest ? (
           <div className="flex flex-col items-center gap-2">

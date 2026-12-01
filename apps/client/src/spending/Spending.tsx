@@ -75,72 +75,6 @@ export const LOOK_NAMES: Record<string, { name: string; hint: string }> = {
   "logo:orbit": { name: "Orbit", hint: "A spark circles your logo." },
 };
 
-/** The decoration a bought orb style draws around the orb (the orb itself stays a measurement). */
-export function OrbFrame({
-  look,
-  color,
-  children,
-}: {
-  look: string;
-  color: string;
-  children: ReactNode;
-}) {
-  const spin = (s: number) => ({
-    rotate: 360,
-    transition: { duration: s, repeat: Infinity, ease: "linear" as const },
-  });
-  const ring = (background: string, s: number, inset = -18) => (
-    <motion.span
-      aria-hidden
-      className="pointer-events-none absolute rounded-full"
-      style={{ inset, background, mask: "radial-gradient(circle, transparent 62%, #000 64%)" }}
-      animate={spin(s)}
-    />
-  );
-  return (
-    <span className="relative inline-block" data-look={look}>
-      {look === "orb:nebula" && (
-        <motion.span
-          aria-hidden
-          className="pointer-events-none absolute -inset-8 rounded-full blur-2xl"
-          style={{
-            background: `radial-gradient(circle, ${color}66, #a855f733 50%, transparent 70%)`,
-          }}
-          animate={{ scale: [1, 1.08, 1] }}
-          transition={{ duration: 6, repeat: Infinity }}
-        />
-      )}
-      {look === "orb:crystal" &&
-        ring(
-          `repeating-conic-gradient(${color}aa 0 10deg, #ffffff55 10deg 20deg, transparent 20deg 30deg)`,
-          30,
-        )}
-      {look === "orb:plasma" && (
-        <motion.span
-          aria-hidden
-          className="pointer-events-none absolute -inset-3 rounded-full"
-          animate={{ boxShadow: [`0 0 30px ${color}`, `0 0 70px ${color}`, `0 0 30px ${color}`] }}
-          transition={{ duration: 2.2, repeat: Infinity }}
-        />
-      )}
-      {look === "orb:aurora" &&
-        ring("conic-gradient(#22c55e, #3b82f6, #a855f7, #ec4899, #22c55e)", 14, -22)}
-      {look === "orb:supernova" && (
-        <>
-          {ring(`repeating-conic-gradient(${color} 0 4deg, transparent 4deg 18deg)`, 8, -40)}
-          <motion.span
-            aria-hidden
-            className="pointer-events-none absolute -inset-6 rounded-full"
-            animate={{ boxShadow: [`0 0 60px #fff`, `0 0 120px ${color}`, `0 0 60px #fff`] }}
-            transition={{ duration: 1.6, repeat: Infinity }}
-          />
-        </>
-      )}
-      {children}
-    </span>
-  );
-}
-
 /** How a logo moves when its company bought a motion. */
 export function LogoMotion({ motion: m, children }: { motion?: string; children: ReactNode }) {
   if (m === "logo:pulse") {
@@ -187,8 +121,6 @@ export function CustomizeWindow({ entry, view }: { entry: OpenWindow; view: Worl
   const company = view.me.company;
   const { run, error, busy } = useCommand(view);
   if (!company) return null;
-  const pub = view.companies.find((c) => c.id === company.id);
-  const color = pub?.palette.primary ?? "#4f8cff";
   const group = (prefix: string) => company.shop.looks.filter((l) => l.id.startsWith(prefix));
   const section = (title: string, prefix: "orb:" | "logo:") => (
     <section aria-label={title} className="mb-5">
@@ -210,16 +142,6 @@ export function CustomizeWindow({ entry, view }: { entry: OpenWindow; view: Worl
                 </p>
               </div>
               <p className="text-xs text-muted">{info.hint}</p>
-              {prefix === "orb:" && (
-                <div className="my-3 flex justify-center">
-                  <OrbFrame look={l.id} color={color}>
-                    <span
-                      className="block h-12 w-12 rounded-full"
-                      style={{ background: `radial-gradient(circle at 35% 35%, #fff, ${color})` }}
-                    />
-                  </OrbFrame>
-                </div>
-              )}
               <Button
                 variant={worn ? "secondary" : "primary"}
                 disabled={busy || worn}

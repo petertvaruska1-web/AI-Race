@@ -15,12 +15,15 @@ export function Core({
   size = 280,
   label,
   still: held = false,
+  look = "orb:classic",
 }: {
   input: OrbInput;
   size?: number;
   label?: string;
   /** Always still, drawn once (small cores in a rack). */
   still?: boolean;
+  /** The bought orb style it wears (C65). */
+  look?: string;
 }) {
   const key = JSON.stringify(input);
   // biome-ignore lint/correctness/useExhaustiveDependencies: the input is compared by value (key)
@@ -28,7 +31,7 @@ export function Core({
   const lighter = useGraphics((s) => s.lighter);
   const still = held || reducedMotion() || lighter;
   const handle = useRef<ViewHandle | null>(null);
-  const first = useRef({ params, still });
+  const first = useRef({ params, still, look });
 
   useEffect(() => {
     const h = handle.current;
@@ -44,16 +47,30 @@ export function Core({
     h.markDirty();
   }, [still]);
 
+  useEffect(() => {
+    const h = handle.current;
+    if (!h) return;
+    (h.stage as CoreStage).setLook(look);
+    h.markDirty();
+  }, [look]);
+
   return (
-    <View3D
-      make={() => makeCoreStage(first.current.params, { still: first.current.still })}
-      label={label ?? "Your AI"}
-      className="block"
-      style={{ width: size, height: size }}
-      onReady={(h) => {
-        handle.current = h;
-      }}
-      fallback={<Orb input={input} size={size} label={label} />}
-    />
+    <span className="block" data-core-look={look} style={{ width: size, height: size }}>
+      <View3D
+        make={() =>
+          makeCoreStage(first.current.params, {
+            still: first.current.still,
+            look: first.current.look,
+          })
+        }
+        label={label ?? "Your AI"}
+        className="block"
+        style={{ width: size, height: size }}
+        onReady={(h) => {
+          handle.current = h;
+        }}
+        fallback={<Orb input={input} size={size} label={label} />}
+      />
+    </span>
   );
 }
