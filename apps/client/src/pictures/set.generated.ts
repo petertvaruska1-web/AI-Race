@@ -5,6 +5,7 @@ export const PICTURE_CREDIT = {
   set: "game-icons.net",
   authors: "Lorc, Delapouite and other contributors",
   license: "CC BY 3.0",
+  licenseUrl: "https://github.com/game-icons/icons/blob/master/license.txt",
   url: "https://game-icons.net",
 } as const;
 

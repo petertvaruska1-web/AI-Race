@@ -2,6 +2,14 @@
 
 Newest entries first. Each entry: date, what changed, what's next, open issues.
 
+## 2026-12-02 — Look redesign, plan 8: pictures in the lab style (C63)
+- **Plan:** `docs/superpowers/plans/2026-12-02-look-redesign-8-pictures.md` (spec §8.5, ADR 0011 §8); ledger `docs/handoff/sdd/ledger-look-redesign-8.md`. The owner said "Yes, plan 8".
+- **One picture set:** 82 pictures from game-icons.net (Lorc, Delapouite and other contributors, CC BY 3.0), copied by a script (`apps/client/scripts/pictures.mjs`, `npm run pictures -w @airace/client`) from the `@iconify-json/game-icons` development package into a generated file; the package never ships. The lab door's first screen credits them. The set carries no per-picture author, so the credit names the set and its contributors.
+- **Where they are:** the Story Dice faces (engraved on the 3D dice above their words, lit on the flat dice), the pattern puzzles' animals, every milestone (an engraved gold plate at each 3D trophy's foot, beside its name in the trophy window and on its slip), the five game plates, the three sponsored events (lit on the 3D map's pins and the flat map), the finish flags, the maze doors, the lives (hearts), the partner apps' star ratings, "Customize your look", and the coaching keys ("Good answer", "Write a better answer"). A test fails if any emoji comes back. The words beside each picture stay as they were; arrows and check marks are type, not emoji, and stay.
+- **Checks:** `npm run check` clean; `npm test` 1093/1093 with the review fix; `npm run e2e` 3/3 (5.2 min).
+- **Review:** a fresh reviewer found nothing critical; fixed the credit's missing link to the license terms and the client's license list (`apps/client/LICENSES.md`). Small points are in the ledger for plan 9.
+- **Next:** plan 9, the generic-design hunt and the finish (it also takes the deferred small points of every plan's ledger), then the owner's approval in the running game.
+
 ## 2026-12-02 — Look redesign, plan 7: challenges at a watchable pace (C59)
 - **Plan:** `docs/superpowers/plans/2026-12-02-look-redesign-7-challenges.md` (spec §8.4, §10, §10.1, §11); ledger `docs/handoff/sdd/ledger-look-redesign-7.md`. Plan 6's two small fixes landed first (old worlds' goal news hidden, raised Back/Close keys), with a third the e2e found: month-end slips stacked and covered the Arena, because each new slip restarted the others' seven seconds.
 - **Pacing:** the AI still plays at full speed; the client plays each step back in beats: the question, the AI thinking (its sureness gauges move to its real values), its answer typing out at reading speed, the verdict lamp, then the board moving. About five seconds a step, about a minute a game; Story Dice types its three stories at a slower pace. "Faster" doubles it, "Skip to the result" shows the end. The result shows only when the playback reaches it. Answers are only delayed, never changed (R1).

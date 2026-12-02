@@ -108,7 +108,11 @@ export function Welcome({
           <a href={PICTURE_CREDIT.url} target="_blank" rel="noreferrer">
             {PICTURE_CREDIT.set}
           </a>
-          {` (${PICTURE_CREDIT.authors}), ${PICTURE_CREDIT.license}.`}
+          {` (${PICTURE_CREDIT.authors}), `}
+          <a href={PICTURE_CREDIT.licenseUrl} target="_blank" rel="noreferrer">
+            {PICTURE_CREDIT.license}
+          </a>
+          .
         </p>
       </div>
     </main>

@@ -118,6 +118,11 @@ export function loadSet() {
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   const pictures = buildPictures(loadSet(), [...new Set(CHOSEN)].sort());
+  const require = createRequire(import.meta.url);
+  const info = JSON.parse(
+    readFileSync(require.resolve("@iconify-json/game-icons/info.json"), "utf8"),
+  );
+  const licenseUrl = info.license.url;
   const lines = Object.entries(pictures).map(
     ([id, p]) => `  ${JSON.stringify(id)}: { body: ${JSON.stringify(p.body)} },`,
   );
@@ -128,6 +133,7 @@ export const PICTURE_CREDIT = {
   set: "game-icons.net",
   authors: "Lorc, Delapouite and other contributors",
   license: "CC BY 3.0",
+  licenseUrl: ${JSON.stringify(licenseUrl)},
   url: "https://game-icons.net",
 } as const;
 

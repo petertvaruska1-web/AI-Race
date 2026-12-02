@@ -1,5 +1,6 @@
 import { render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import INFO from "../../../node_modules/@iconify-json/game-icons/info.json";
 // @ts-expect-error: a plain script (development only), without types
 import { buildPictures, CHOSEN, loadSet } from "../scripts/pictures.mjs";
 import { drawPicture } from "../src/pictures/draw.ts";
@@ -59,5 +60,8 @@ describe("the picture set (C63, design §8.5)", () => {
     render(<Welcome onSignedIn={() => {}} />);
     const credit = screen.getByText(/game-icons\.net/);
     expect(credit.closest("p")?.textContent).toContain("CC BY 3.0");
+    // CC BY 3.0 asks for the license itself to travel with the work: a link to its terms.
+    const terms = screen.getByRole("link", { name: "CC BY 3.0" });
+    expect(terms.getAttribute("href")).toBe(INFO.license.url);
   });
 });
