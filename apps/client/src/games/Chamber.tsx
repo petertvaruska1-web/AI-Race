@@ -26,9 +26,23 @@ import { depthOf, Lives, STAGES, settled } from "./Stages.tsx";
 import type { LiveRun, Side } from "./useMinigame.ts";
 import { usePlayback } from "./usePlayback.ts";
 
-/** The steps a side has played up to the playhead (the current one still playing its beats). */
-export function playedSteps(steps: MinigameStep[], head: Playhead): MinigameStep[] {
-  return head.ended ? steps : steps.slice(0, head.index + 1);
+/**
+ * The steps a side has played up to the playhead (the current one still playing its beats),
+ * never past the `arrived` steps the playback has timed.
+ */
+export function playedSteps(
+  steps: MinigameStep[],
+  head: Playhead,
+  arrived: number,
+): MinigameStep[] {
+  return head.ended ? steps : steps.slice(0, Math.min(head.index + 1, arrived));
+}
+
+/** Whether a side has played its last step: out of lives, at the end, or its three stories. */
+function sideDone(steps: MinigameStep[], game: GameId): boolean {
+  if (game === "story") return steps.length >= 3;
+  const last = steps.at(-1);
+  return last !== undefined && (last.lives === 0 || depthOf(steps) >= GAME_STEPS[game]);
 }
 
 function score(steps: MinigameStep[], game: GameId): number {
@@ -63,18 +77,25 @@ export function ChallengeChamber({
   const readable = useReadable();
   const me = view.companies.find((c) => c.id === view.me.company?.id);
   const color = me?.palette.primary ?? "var(--brand)";
-  const duel = run.steps.b.length > 0 || Boolean(run.result?.sides.b);
+  const duel = opponent !== null || run.steps.b.length > 0 || Boolean(run.result?.sides.b);
   const sides: Side[] = duel ? ["a", "b"] : ["a"];
   const beatsOf = (side: Side): Beat[][] => run.steps[side].map((s) => stepBeats(s, game));
-  const beats = duel ? mergeBeats([beatsOf("a"), beatsOf("b")]) : beatsOf("a");
   const live = run.status === "running" || run.status === "starting";
+  // In a live duel a step is timed only once both AIs still playing have sent it, so a slower
+  // answer arriving later never re-times (and replays) a step already played.
+  const playing = sides.filter((side) => !sideDone(run.steps[side], game));
+  const arrived =
+    live && duel && playing.length > 0
+      ? Math.min(...playing.map((side) => run.steps[side].length))
+      : Math.max(...sides.map((side) => run.steps[side].length));
+  const beats = (duel ? mergeBeats([beatsOf("a"), beatsOf("b")]) : beatsOf("a")).slice(0, arrived);
   const play = usePlayback({ id: run.runId ?? "starting", beats, live, active: true });
   const { head } = play;
 
   /** What a side's stage draws: its steps so far, the current one's beat and typed answer. */
   const shown = (side: Side) => {
-    const steps = playedSteps(run.steps[side], head);
-    const playing = !head.ended && head.index < run.steps[side].length;
+    const steps = playedSteps(run.steps[side], head, beats.length);
+    const playing = !head.ended && head.index < beats.length && head.index < run.steps[side].length;
     const current = run.steps[side][head.index];
     return {
       steps,

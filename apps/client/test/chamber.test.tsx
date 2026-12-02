@@ -48,13 +48,13 @@ const done = (a: MinigameStep[], b: MinigameStep[] | null = null): LiveRun => ({
 });
 
 const view = viewOf(trainedWorld(SCORES));
-const chamber = (run: LiveRun) => (
+const chamber = (run: LiveRun, opponent: string | null = null) => (
   <ChallengeChamber
     view={view}
     game="quiz"
     difficulty="easy"
     run={run}
-    opponent={null}
+    opponent={opponent}
     best={null}
     onBack={() => {}}
   />
@@ -125,5 +125,33 @@ describe("the challenge chamber (§10.1)", () => {
     expect(within(yours).getByText("What is NaCl?")).toBeTruthy();
     expect(within(rival).getByText("What is H2O?")).toBeTruthy();
     expect(within(rival).queryByText("What is NaCl?")).toBeNull();
+  });
+
+  it("a live duel plays a step only once both AIs have sent it, and never replays one", () => {
+    const live = (a: MinigameStep[], b: MinigameStep[]): LiveRun => ({
+      ...done(a, b),
+      status: "running",
+      result: null,
+    });
+    const long = quiz(0, {
+      reply: "Water, which is two hydrogens and one oxygen, as everyone knows.",
+    });
+    const { rerender } = render(chamber(live([quiz(0)], []), "rival-product"));
+    // Both boards from the start of a duel, and nothing plays until both have answered.
+    const yours = () => screen.getByRole("region", { name: "Your AI" });
+    expect(screen.getByRole("region", { name: "Their AI" })).toBeTruthy();
+    pass(6000);
+    expect(within(yours()).queryByText("What is H2O?")).toBeNull();
+    expect(screen.getByText("Your AI is thinking…")).toBeTruthy();
+    rerender(chamber(live([quiz(0)], [long]), "rival-product"));
+    pass(100);
+    expect(within(yours()).getByText("What is H2O?")).toBeTruthy();
+    pass(5500);
+    expect(screen.getByTestId("score").textContent).toBe("1 of 12");
+    // The next step from one side alone doesn't start it, nor undo the one played.
+    rerender(chamber(live([quiz(0), quiz(1)], [long]), "rival-product"));
+    pass(2000);
+    expect(screen.getByTestId("score").textContent).toBe("1 of 12");
+    expect(within(yours()).queryByText("What is NaCl?")).toBeNull();
   });
 });

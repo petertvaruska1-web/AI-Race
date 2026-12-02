@@ -48,7 +48,19 @@ export type RunSummary = {
   maxScore: number | null;
   opponentScore: number | null;
   createdAt: number;
+  /** The finished run's steps and scores. */
+  result?: MinigameJobResult | null;
 };
+
+/**
+ * A side's steps with `step` added in play order. A rerun (a helper dropped mid-game) sends its
+ * attempts again: each replaces the one it repeats, where it stands.
+ */
+export function withStep(steps: MinigameStep[], step: MinigameStep): MinigameStep[] {
+  return [...steps.filter((s) => s.attempt !== step.attempt), step].sort(
+    (a, b) => a.attempt - b.attempt,
+  );
+}
 
 /** Plays and follows one minigame run in a world; also keeps the player's past runs and bests. */
 export function useMinigame(worldId: string) {
@@ -87,8 +99,10 @@ export function useMinigame(worldId: string) {
         setRun((r) => {
           if (r.runId !== runId) return r;
           if (data.kind === "step") {
-            const mine = r.steps[data.side].filter((s) => s.attempt !== data.step.attempt);
-            return { ...r, steps: { ...r.steps, [data.side]: [...mine, data.step] } };
+            return {
+              ...r,
+              steps: { ...r.steps, [data.side]: withStep(r.steps[data.side], data.step) },
+            };
           }
           if (data.kind === "text") {
             const key = `${data.side}:${data.attempt}`;
@@ -107,6 +121,33 @@ export function useMinigame(worldId: string) {
         });
         if (data.kind === "done" || data.kind === "failed") void loadHistory();
       });
+      // A fast AI can finish before the stream is followed (nothing replays it): read the run
+      // back from the history now, and once more in a moment if nothing has come by then.
+      const catchUp = () =>
+        loadHistory().then((h) => {
+          const past = h?.runs.find((x) => x.id === runId);
+          if (!past || (past.status !== "done" && past.status !== "failed")) return;
+          setRun((r) => {
+            if (r.runId !== runId || r.status === "done" || r.status === "failed") return r;
+            if (past.status === "failed" || !past.result) {
+              return { ...r, status: "failed", error: "The game stopped. Try again in a moment." };
+            }
+            const result = past.result;
+            return {
+              ...r,
+              status: "done",
+              result,
+              steps: { a: result.sides.a.steps, b: result.sides.b?.steps ?? [] },
+            };
+          });
+        });
+      void catchUp();
+      const later = setTimeout(() => void catchUp(), 3000);
+      const stop = off.current;
+      off.current = () => {
+        clearTimeout(later);
+        stop?.();
+      };
     },
     [socket, worldId, loadHistory],
   );

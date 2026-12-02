@@ -125,6 +125,50 @@ describe("Playground games", () => {
     expect(await screen.findByTestId("result")).toBeTruthy();
   });
 
+  it("catches a run that ended before its stream was followed", async () => {
+    render(<Playground view={viewOf(trainedWorld(SCORES))} />);
+    await userEvent.click(screen.getByRole("radio", { name: "Games" }));
+    await answerRuns();
+    await userEvent.click(screen.getByRole("button", { name: "Play Pattern Bridge" }));
+    await userEvent.click(screen.getByRole("button", { name: "Practice (free)" }));
+    await waitFor(() => expect(game.ws.sentOf("minigame")).toHaveLength(1));
+    const sent = game.ws.sentOf("minigame")[0];
+    const queries = () => game.ws.sentOf("query").filter((q) => q.q.kind === "minigameRuns");
+    const before = queries().length;
+    game.ws.receive({ v: 1, type: "ack", cid: sent?.cid, duplicate: false, data: { runId: RUN } });
+    // The AI finished before the stream was followed: the run is read back from the history.
+    await waitFor(() => expect(queries().length).toBeGreaterThan(before));
+    const steps = [step({ attempt: 0, display: { kind: "bridge", terms: [], options: [] } })];
+    game.ws.receive({
+      v: 1,
+      type: "queryResult",
+      id: queries().at(-1)?.id,
+      ok: true,
+      data: {
+        bests: {},
+        runs: [
+          {
+            id: RUN,
+            game: "bridge",
+            difficulty: "easy",
+            versionId: "v1",
+            opponentName: null,
+            showcase: false,
+            status: "done",
+            score: 1,
+            maxScore: 12,
+            opponentScore: null,
+            createdAt: 1,
+            result: { sides: { a: { steps, score: 1, maxScore: 12 } } },
+          },
+        ],
+      },
+    });
+    expect(await screen.findByText("What comes next?")).toBeTruthy();
+    await userEvent.click(screen.getByRole("button", { name: "Skip to the result" }));
+    expect(await screen.findByTestId("result")).toBeTruthy();
+  });
+
   it("can't showcase an AI that isn't on sale, and says why", async () => {
     render(<Playground view={viewOf(trainedWorld(SCORES))} />);
     await userEvent.click(screen.getByRole("radio", { name: "Games" }));
