@@ -9,6 +9,7 @@ import { AnimatePresence, motion } from "motion/react";
 import { Board3D } from "./boards/Board3D.tsx";
 import type { BoardState, LampLook } from "./boards/board.ts";
 import { makeBridgeBoard } from "./boards/bridgeBoard.ts";
+import { makeDiceBoard } from "./boards/diceBoard.ts";
 import { makeMazeBoard } from "./boards/mazeBoard.ts";
 import { makeQuizBoard } from "./boards/quizBoard.ts";
 import { answerText, type Phase } from "./director.ts";
@@ -576,24 +577,49 @@ export function StoryDiceStage({ steps, typing, color, compact, phase, typed }: 
         const word = faces[2] === null || faces[2] === undefined ? null : DICE.word[faces[2]];
         const judged = reached(at, "verdict");
         const audience = judged ? (s.audience ?? 0) : 0;
+        const row = (
+          <div className="stage-dice">
+            {hero && <Die emoji={hero.emoji} label={hero.label} rolling={current} />}
+            {situation && <Die emoji={situation.emoji} label={situation.label} rolling={current} />}
+            {word ? (
+              <Die emoji={word.emoji} label={`use "${word.label}"`} rolling={current} />
+            ) : (
+              <Die emoji="🎲" label="no rule" rolling={false} />
+            )}
+          </div>
+        );
         return (
           <div key={s.attempt} className="display stage-story">
-            <div className="stage-dice">
-              {hero && <Die emoji={hero.emoji} label={hero.label} rolling={current} />}
-              {situation && (
-                <Die emoji={situation.emoji} label={situation.label} rolling={current} />
-              )}
-              {word ? (
-                <Die emoji={word.emoji} label={`use "${word.label}"`} rolling={current} />
-              ) : (
-                <Die emoji="🎲" label="no rule" rolling={false} />
-              )}
-            </div>
+            {current ? (
+              <Board3D
+                make={({ still }) => makeDiceBoard({ color, still })}
+                state={{
+                  depth: 0,
+                  total: 3,
+                  misses: [],
+                  doors: 0,
+                  chosen: null,
+                  verdict: null,
+                  falling: false,
+                  faces: [
+                    hero?.label ?? "",
+                    situation?.label ?? "",
+                    word ? `use "${word.label}"` : null,
+                  ],
+                  roll: s.attempt,
+                }}
+                label={`Story Dice: ${hero?.label ?? ""}, ${situation?.label ?? ""}, ${word ? `use "${word.label}"` : "no rule"}`}
+                fallback={row}
+                compact
+              />
+            ) : (
+              row
+            )}
             {!compact && (
               <Answer step={s} typing={typing} typed={current ? typed : undefined} phase={at} />
             )}
             <div className="stage-applause">
-              <span className="engrave">Applause</span>
+              <span className="stage-topic">Applause</span>
               <span className="stage-sure__bar flex-1">
                 <motion.span
                   className="block h-full rounded-full"

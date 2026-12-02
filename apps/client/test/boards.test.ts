@@ -2,6 +2,7 @@ import * as THREE from "three";
 import { describe, expect, it, vi } from "vitest";
 import type { BoardStage, BoardState } from "../src/games/boards/board.ts";
 import { makeBridgeBoard } from "../src/games/boards/bridgeBoard.ts";
+import { makeDiceBoard } from "../src/games/boards/diceBoard.ts";
 import { makeMazeBoard } from "../src/games/boards/mazeBoard.ts";
 import { makeQuizBoard } from "../src/games/boards/quizBoard.ts";
 
@@ -126,8 +127,32 @@ describe("challenge boards in 3D (§10.1)", () => {
     stage.dispose();
   });
 
+  it("Story Dice: three dice, rolled to their faces", () => {
+    const stage = makeDiceBoard({ color, still: false });
+    stage.show(state({ faces: ["a fox", "lost", "key"], roll: 0 }));
+    expect(named(stage, "die-").filter((o) => /^die-\d$/.test(o.name))).toHaveLength(3);
+    expect(stage.update(0, 0.016)).toBe(true);
+    settle(stage);
+    expect(stage.update(10, 0.016)).toBe(false);
+    const die = one(stage, "die-0");
+    expect(die.rotation.x).toBeCloseTo(0, 3);
+    expect(die.rotation.z).toBeCloseTo(0, 3);
+    stage.show(state({ faces: ["a fox", "lost", "key"], roll: 0 }));
+    expect(stage.update(11, 0.016)).toBe(false);
+    stage.show(state({ faces: ["a robot", "at sea", null], roll: 1 }));
+    expect(stage.update(12, 0.016)).toBe(true);
+    stage.dispose();
+  });
+
+  it("Story Dice: a still board lands at once", () => {
+    const stage = makeDiceBoard({ color, still: true });
+    stage.show(state({ faces: ["a fox", "lost", null], roll: 0 }));
+    expect(stage.update(0, 0.016)).toBe(false);
+    stage.dispose();
+  });
+
   it("frees the boards", () => {
-    for (const make of [makeMazeBoard, makeBridgeBoard, makeQuizBoard]) {
+    for (const make of [makeMazeBoard, makeBridgeBoard, makeQuizBoard, makeDiceBoard]) {
       const stage = make({ color, still: false });
       stage.show(state({ depth: 3, doors: 2, misses: [1] }));
       const spies: ReturnType<typeof vi.spyOn>[] = [];

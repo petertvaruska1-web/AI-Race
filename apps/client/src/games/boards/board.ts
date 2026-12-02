@@ -24,6 +24,10 @@ export type BoardState = {
   falling: boolean;
   lamps?: LampLook[];
   cards?: CardLook[];
+  /** Story Dice: the hero, situation and word faces (null: no rule). */
+  faces?: [string, string, string | null];
+  /** Story Dice: which roll this is; a new one rolls the dice again. */
+  roll?: number;
 };
 
 export type BoardStage = Stage3D & { show(s: BoardState): void };
