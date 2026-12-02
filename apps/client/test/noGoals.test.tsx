@@ -2,6 +2,7 @@ import { GoalSpec } from "@airace/protocol";
 import { createWorld, projectView, type WorldState } from "@airace/sim";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { Feed } from "../src/components/Feed.tsx";
 import { Company } from "../src/screens/Company.tsx";
 import { Home } from "../src/screens/Home.tsx";
 import { useSession } from "../src/store/session.ts";
@@ -82,5 +83,24 @@ describe("no goals or victories (the owner's C67)", () => {
     render(<Company view={projectView(s, "u1")} />);
     expect(screen.queryByTestId("goal-progress")).toBeNull();
     expect(screen.queryByText(/reached your goal/)).toBeNull();
+  });
+
+  it("hides an old world's goal news from the feed", () => {
+    const s = ticks(
+      goalWorld({ goal: { kind: "customers", target: 1_000 }, deadlineYears: null }),
+      3,
+    );
+    const view = projectView(s, "u1");
+    view.feed.push({
+      kind: "news",
+      id: "goal-news",
+      day: view.world.day,
+      companyId: "c1",
+      topic: "goal",
+      headline: "Acme reaches its goal: Reach 1,000 customers",
+      sentiment: 0,
+    } as (typeof view.feed)[number]);
+    render(<Feed items={view.feed} companyId="c1" companies={view.companies} />);
+    expect(screen.queryByText(/reaches its goal/)).toBeNull();
   });
 });

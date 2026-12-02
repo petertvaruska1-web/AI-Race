@@ -9,12 +9,12 @@ import { MILESTONE_ICONS } from "../surprises/Trophies.tsx";
 const SHOW_MS = 7000;
 /** What a slip is about: the player's own results first, then the news (a busy month end). */
 const FIRST = ["report-", "milestone-", "vote-", "proposal-", "battle-", "discovery-"];
-const rank = (t: Toast) => {
+const rank = (t: { id: string }) => {
   const k = FIRST.findIndex((p) => t.id.startsWith(p));
   return k < 0 ? FIRST.length : k;
 };
 /** The waiting slips in the order they print: by what they are about, then oldest first. */
-function inTurn(all: Toast[]): Toast[] {
+function inTurn<T extends { id: string }>(all: T[]): T[] {
   return all
     .map((t, i) => ({ t, i }))
     .sort((a, b) => rank(a.t) - rank(b.t) || a.i - b.i)
@@ -24,6 +24,37 @@ function inTurn(all: Toast[]): Toast[] {
 /** Slips printed at once; the rest wait their turn (up to QUEUE of them). */
 const MOST = 3;
 const QUEUE = 20;
+
+/** The queue kept to QUEUE slips: the least important ones go first (by print order). */
+export function trimSlips<T extends { id: string }>(all: T[]): T[] {
+  if (all.length <= QUEUE) return all;
+  const keep = new Set(
+    inTurn(all)
+      .slice(0, QUEUE)
+      .map((t) => t.id),
+  );
+  return all.filter((t) => keep.has(t.id));
+}
+
+/**
+ * Which slips show now, which have had their seven seconds (timed from when each was first shown,
+ * so slips arriving behind never hold the ones in front), and how long until the next one goes.
+ */
+export function slipTurn<T extends { id: string }>(
+  all: T[],
+  shownAt: ReadonlyMap<string, number>,
+  now: number,
+): { visible: T[]; expired: string[]; nextIn: number | null } {
+  const visible = inTurn(all).slice(0, MOST);
+  const expired: string[] = [];
+  let nextIn: number | null = null;
+  for (const t of visible) {
+    const left = (shownAt.get(t.id) ?? now) + SHOW_MS - now;
+    if (left <= 0) expired.push(t.id);
+    else nextIn = nextIn === null ? left : Math.min(nextIn, left);
+  }
+  return { visible, expired, nextIn };
+}
 
 type Toast = {
   id: string;
@@ -115,11 +146,12 @@ export function Toasts({ view }: { view: WorldView }) {
         opens: { kind: "vote", battleId: b.battleId } as WindowSpec,
       }));
     for (const b of Object.values(ballots)) votedOn.current.add(b.battleId);
-    if (fresh.length > 0) setToasts((t) => [...t, ...fresh].slice(-QUEUE));
+    if (fresh.length > 0) setToasts((t) => trimSlips([...t, ...fresh]));
   }, [ballots]);
 
   useEffect(() => {
-    const news = view.feed.filter((f): f is NewsView => f.kind === "news");
+    // Goals are gone (C67): an old world's goal news never prints as a slip.
+    const news = view.feed.filter((f): f is NewsView => f.kind === "news" && f.topic !== "goal");
     const cards = reports ?? [];
     const fought = (battles ?? []).filter((b) => b.status === "done");
     const earned = milestones ?? [];
@@ -209,7 +241,7 @@ export function Toasts({ view }: { view: WorldView }) {
         })),
     ];
     for (const k of keys) known.add(k);
-    if (fresh.length > 0) setToasts((t) => [...t, ...fresh].slice(-QUEUE));
+    if (fresh.length > 0) setToasts((t) => trimSlips([...t, ...fresh]));
   }, [
     view.feed,
     view.companies,
@@ -223,50 +255,61 @@ export function Toasts({ view }: { view: WorldView }) {
     proposals,
   ]);
 
+  // Each slip stays seven seconds from the moment it is shown; slips arriving behind it never
+  // restart its clock (a busy month end would otherwise keep slips over the bench for minutes).
+  const shownAt = useRef(new Map<string, number>());
+  const [tick, setTick] = useState(0);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: tick re-checks the clock
   useEffect(() => {
-    if (toasts.length === 0) return;
-    const shown = inTurn(toasts)[0];
-    const t = setTimeout(() => setToasts((all) => all.filter((x) => x.id !== shown?.id)), SHOW_MS);
-    return () => clearTimeout(t);
-  }, [toasts]);
+    const now = Date.now();
+    const { visible } = slipTurn(toasts, shownAt.current, now);
+    for (const t of visible) if (!shownAt.current.has(t.id)) shownAt.current.set(t.id, now);
+    const { expired, nextIn } = slipTurn(toasts, shownAt.current, now);
+    if (expired.length > 0) {
+      for (const id of expired) shownAt.current.delete(id);
+      setToasts((all) => all.filter((x) => !expired.includes(x.id)));
+      return;
+    }
+    if (nextIn === null) return;
+    const timer = setTimeout(() => setTick((n) => n + 1), nextIn);
+    return () => clearTimeout(timer);
+  }, [toasts, tick]);
 
   return (
     <div className="pointer-events-none fixed top-[100px] right-6 z-30 flex w-80 max-w-[calc(100vw-2rem)] flex-col gap-2.5">
       <AnimatePresence initial={false}>
-        {inTurn(toasts)
-          .slice(0, MOST)
-          .map((t) => (
-            <motion.div
-              key={t.id}
-              role="status"
-              layout
-              initial={{ opacity: 0, y: -22, scaleY: 0.6 }}
-              animate={{ opacity: 1, y: 0, scaleY: 1 }}
-              exit={{ opacity: 0, y: -14 }}
-              transition={{ type: "spring", stiffness: 380, damping: 32 }}
-              className="slip pointer-events-auto relative"
+        {slipTurn(toasts, shownAt.current, 0).visible.map((t) => (
+          <motion.div
+            key={t.id}
+            role="status"
+            layout
+            initial={{ opacity: 0, y: -22, scaleY: 0.6 }}
+            animate={{ opacity: 1, y: 0, scaleY: 1 }}
+            exit={{ opacity: 0, y: -14 }}
+            transition={{ type: "spring", stiffness: 380, damping: 32 }}
+            className="slip pointer-events-auto relative"
+          >
+            {t.burst && <Burst color={t.good ? "var(--good)" : "var(--danger)"} />}
+            <button
+              type="button"
+              onClick={(e) => {
+                setToasts((all) => all.filter((x) => x.id !== t.id));
+                open(t.opens, e.currentTarget);
+              }}
+              className="flex w-full items-start gap-3 px-4 pt-3.5 pb-3 text-left"
             >
-              {t.burst && <Burst color={t.good ? "var(--good)" : "var(--danger)"} />}
-              <button
-                type="button"
-                onClick={(e) => {
-                  setToasts((all) => all.filter((x) => x.id !== t.id));
-                  open(t.opens, e.currentTarget);
-                }}
-                className="flex w-full items-start gap-3 px-4 pt-3.5 pb-3 text-left"
-              >
-                <span
-                  aria-hidden="true"
-                  className="lamp mt-1"
-                  data-state={t.good ? "ready" : "problem"}
-                />
-                <span>
-                  <span className="slip__label">{t.label}</span>
-                  <span className="player-text block font-semibold leading-snug">{t.headline}</span>
-                </span>
-              </button>
-            </motion.div>
-          ))}
+              <span
+                aria-hidden="true"
+                className="lamp mt-1"
+                data-state={t.good ? "ready" : "problem"}
+              />
+              <span>
+                <span className="slip__label">{t.label}</span>
+                <span className="player-text block font-semibold leading-snug">{t.headline}</span>
+              </span>
+            </button>
+          </motion.div>
+        ))}
       </AnimatePresence>
     </div>
   );

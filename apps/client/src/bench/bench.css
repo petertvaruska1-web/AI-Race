@@ -1507,30 +1507,6 @@
       inset 0 0 0 1px rgb(0 0 0 / 0.3),
       inset 0 1px 0 rgb(255 255 255 / 0.12);
   }
-  .goal-picker {
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-  }
-  .goal-picker .rotary__mark {
-    font-size: 13px;
-  }
-  .goal-picker__settings {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 10px;
-  }
-  .goal-picker__field {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-    min-width: 0;
-  }
-  .goal-picker__target {
-    font-family: var(--font-dot);
-    font-weight: 800;
-    color: var(--lamp);
-  }
   .join-pad {
     display: flex;
     flex-direction: column;

@@ -52,7 +52,7 @@ export function WindowFrame({
       <header className="mb-5 flex items-start gap-3">
         {depth > 1 && (
           <PushButton
-            variant="quiet"
+            variant="secondary"
             aria-label="Back"
             onClick={back}
             className="window-panel__key"
@@ -67,7 +67,7 @@ export function WindowFrame({
           {subtitle && <p className="module__hint mt-2">{subtitle}</p>}
         </div>
         <PushButton
-          variant="quiet"
+          variant="secondary"
           aria-label="Close"
           onClick={closeAll}
           className="window-panel__key"

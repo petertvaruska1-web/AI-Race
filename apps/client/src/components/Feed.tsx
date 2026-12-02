@@ -23,7 +23,9 @@ export function Feed({
   const open = useWindows((s) => s.open);
   const [onlyYou, setOnlyYou] = useState(false);
   const rivals = companies.some((c) => c.rival !== null);
-  const items = onlyYou ? all.filter((i) => i.companyId === companyId) : all;
+  // Goals are gone (the owner's C67): an old world's goal news is not shown.
+  const shown = all.filter((i) => !(i.kind === "news" && i.topic === "goal"));
+  const items = onlyYou ? shown.filter((i) => i.companyId === companyId) : shown;
   const filter = rivals && companyId !== null && (
     <Toggle
       legend="Show"

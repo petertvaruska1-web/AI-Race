@@ -253,7 +253,7 @@ const DRAWERS: { label: string; value: Drawer }[] = [
 
 /**
  * The company's smaller panels in one drawer (design A2): one shown at a time, Team first. The
- * goal and the trophies stay in view beside the feed: a player should always see them.
+ * trophies stay in view beside the feed: a player should always see them.
  */
 function DrawerBay({ view }: { view: WorldView }) {
   const [shown, setShown] = useState<Drawer>("team");

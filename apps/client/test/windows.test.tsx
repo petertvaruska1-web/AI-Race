@@ -56,6 +56,8 @@ describe("windows", () => {
     const w = screen.getByRole("dialog", { name: "Customers" });
     expect(w.className).toContain("module--heavy");
     expect(within(w).getByRole("button", { name: "Close" }).className).toContain("push");
+    // Raised keys, not flat ones.
+    expect(within(w).getByRole("button", { name: "Close" }).className).not.toContain("push--quiet");
     for (const h of w.querySelectorAll("h3")) expect(h.className).toContain("engrave");
     expect(w.querySelectorAll("h3").length).toBeGreaterThan(0);
   });
