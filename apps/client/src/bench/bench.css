@@ -4001,4 +4001,302 @@
     width: 132px;
     height: 66px;
   }
+
+  /* The challenge selector and chamber (design §10.1): five plates, the setup module, then the
+     chamber with its readouts, the board, the step display and the control row. */
+  .challenge-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+    gap: 12px;
+  }
+  .challenge-plate {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .challenge-plate__skill {
+    margin: 0;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--ink);
+  }
+  .challenge-plate__blurb {
+    margin: 0;
+    flex: 1;
+    font-size: 13px;
+    line-height: 1.45;
+    color: var(--ink-2);
+  }
+  .challenge-plate__bests {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 12px;
+    margin: 0;
+    font-size: 12px;
+    color: var(--ink-2);
+  }
+  .challenge-plate__play {
+    align-self: flex-start;
+  }
+  .challenge-setup__body {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .challenge-setup__note {
+    margin: 6px 0 0;
+    font-size: 12.5px;
+    color: var(--ink-2);
+  }
+  .challenge-setup__keys,
+  .chamber__keys {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .chamber {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .chamber__status {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 12px;
+  }
+  .chamber__lamp {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0 0 8px auto;
+    font-size: 13px;
+    color: var(--ink-2);
+  }
+  .chamber__error {
+    margin: 0;
+    font-size: 13px;
+    color: var(--danger);
+  }
+  .chamber__duel {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+  }
+  .chamber__side {
+    margin: 0 0 6px;
+    font-size: 13px;
+    font-weight: 700;
+  }
+  .chamber__result {
+    align-self: flex-start;
+    padding: 12px 16px;
+  }
+  .chamber__result .dotface {
+    white-space: normal;
+  }
+  @media (max-width: 899px) {
+    .chamber__duel {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+
+  /* The game stages: the board, then the step in a display (question, answers, the AI's answer
+     typing out, its sureness and the verdict lamp). */
+  .stage {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .stage--with-ladder {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 8rem;
+    align-items: start;
+  }
+  .stage-board {
+    display: block;
+  }
+  .stage-step {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 12px 14px;
+  }
+  .stage-topic {
+    margin: 0;
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--display-ink-2);
+  }
+  .stage-question {
+    margin: 0;
+    font-size: 15px;
+    font-weight: 600;
+    line-height: 1.4;
+  }
+  .stage-pattern,
+  .stage-options {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+  .stage-options--grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr));
+  }
+  .stage-option {
+    padding: 7px 12px;
+    border-radius: 6px;
+    font-size: 14px;
+    box-shadow: inset 0 0 0 1px var(--display-hair);
+    transition:
+      box-shadow 160ms ease,
+      background-color 160ms ease;
+  }
+  .stage-option--door {
+    border-radius: 14px 14px 4px 4px;
+    padding-top: 10px;
+  }
+  .stage-option--pic {
+    padding: 4px;
+  }
+  .stage-option--picked {
+    box-shadow: inset 0 0 0 2px rgb(var(--lamp-rgb) / 0.8);
+    background: rgb(var(--lamp-rgb) / 0.1);
+  }
+  .stage-option--right {
+    box-shadow: inset 0 0 0 2px var(--good);
+    background: rgb(74 222 128 / 0.12);
+  }
+  .stage-option--wrong {
+    box-shadow: inset 0 0 0 2px var(--danger);
+    background: rgb(255 107 107 / 0.12);
+  }
+  .stage-option--answer {
+    box-shadow: inset 0 0 0 1px rgb(74 222 128 / 0.6);
+  }
+  .stage-option--struck {
+    text-decoration: line-through;
+    opacity: 0.3;
+    box-shadow: none;
+  }
+  .stage-answer {
+    display: flex;
+    gap: 8px;
+    min-height: 1.5em;
+    margin: 0;
+    font-size: 14px;
+    line-height: 1.5;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+  .stage-answer__mark {
+    color: var(--lamp);
+  }
+  .stage-sures {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font-size: 13px;
+  }
+  .stage-sure {
+    display: grid;
+    grid-template-columns: minmax(0, 10rem) 1fr 3rem;
+    align-items: center;
+    gap: 8px;
+  }
+  .stage-sure__bar {
+    display: block;
+    height: 7px;
+    border-radius: 999px;
+    background: rgb(255 255 255 / 0.07);
+    overflow: hidden;
+  }
+  .stage-verdict {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0;
+    font-size: 14px;
+    font-weight: 700;
+  }
+  .stage-ladder {
+    display: flex;
+    flex-direction: column-reverse;
+    gap: 3px;
+    margin: 0;
+    padding: 8px;
+    list-style: none;
+    font-size: 12px;
+  }
+  .stage-rung {
+    padding: 2px 8px;
+    border-radius: 3px;
+    text-align: right;
+    color: var(--display-ink-2);
+  }
+  .stage-rung--won {
+    font-weight: 700;
+    color: #0b0f14;
+  }
+  .stage-rung--now {
+    box-shadow: inset 0 0 0 1px rgb(var(--lamp-rgb) / 0.7);
+    color: var(--display-ink);
+  }
+  .stage-points {
+    margin: 0;
+    font-size: 14px;
+    font-weight: 600;
+  }
+  .stage-story,
+  .stage-card {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .stage-dice {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .stage-die {
+    display: flex;
+    width: 6rem;
+    flex-direction: column;
+    align-items: center;
+    padding: 8px;
+    border-radius: 12px;
+    text-align: center;
+    background: #1a2029;
+    box-shadow: inset 0 0 0 1px var(--display-hair);
+  }
+  .stage-applause {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 13px;
+  }
+  .stage-rule {
+    font-size: 12.5px;
+    font-weight: 600;
+  }
+  .stage--simon {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .stage-card--green {
+    box-shadow:
+      inset 0 0 0 2px rgb(74 222 128 / 0.6),
+      inset 0 2px 12px rgb(0 0 0 / 0.9);
+  }
+  .stage-card--red {
+    box-shadow:
+      inset 0 0 0 2px rgb(255 107 107 / 0.6),
+      inset 0 2px 12px rgb(0 0 0 / 0.9);
+  }
 }

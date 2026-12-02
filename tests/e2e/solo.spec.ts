@@ -225,6 +225,12 @@ test("a player founds a company, trains an AI, survives a reload and a restart, 
   await page.getByRole("button", { name: "Play Pattern Bridge" }).click();
   await page.getByRole("button", { name: "Practice (free)" }).click();
   await expect(page.getByText("What comes next?")).toBeVisible({ timeout: 120_000 });
+  // The run plays back at a watchable pace (§10.1); Faster doubles it.
+  await page.getByRole("button", { name: "Faster" }).click();
+  await expect(page.getByRole("button", { name: "Faster" })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
   await expect(page.getByTestId("result")).toBeVisible({ timeout: 180_000 });
   await expect(page.getByTestId("score")).toHaveText(/^\d+ of 12$/);
 

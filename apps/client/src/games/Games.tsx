@@ -3,7 +3,6 @@ import {
   type Difficulty,
   DUEL_GAMES,
   GAME_NAMES,
-  GAME_STEPS,
   GAMES,
   type GameId,
   type MinigameSettings,
@@ -15,19 +14,17 @@ import {
   type WorldView,
 } from "@airace/protocol";
 import { formatMoney } from "@airace/sim";
-import { motion } from "motion/react";
 import { useState } from "react";
-import { Button } from "../components/Button.tsx";
+import { Module } from "../bench/Module.tsx";
+import { PushButton } from "../bench/PushButton.tsx";
+import { RotarySelector } from "../bench/RotarySelector.tsx";
 import { INPUT } from "../components/Field.tsx";
-import { Panel } from "../components/Panel.tsx";
-import { Toggle } from "../components/Toggle.tsx";
 import { capitalize, dayLabel } from "../format.ts";
 import { rivalAis } from "../rivals.ts";
 import { useSocket } from "../store/session.ts";
-import { useReadable } from "../theme/glass.ts";
+import { ChallengeChamber } from "./Chamber.tsx";
 import { DICE } from "./pictures.tsx";
-import { depthOf, Lives, STAGES } from "./Stages.tsx";
-import { type LiveRun, useMinigame } from "./useMinigame.ts";
+import { useMinigame } from "./useMinigame.ts";
 
 export const GAME_INFO: Record<GameId, { icon: string; skill: string; blurb: string }> = {
   maze: {
@@ -72,7 +69,7 @@ export function Games({ view, versionId }: { view: WorldView; versionId: string 
   const [opponent, setOpponent] = useState<string | null>(null);
   if (run.status !== "idle" && choice) {
     return (
-      <PlayView
+      <ChallengeChamber
         view={view}
         game={choice.game}
         difficulty={choice.difficulty}
@@ -110,34 +107,31 @@ export function Games({ view, versionId }: { view: WorldView; versionId: string 
       />
     );
   }
+  // The challenge selector: one plate per game, its skill, how it plays and your bests.
   return (
-    <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+    <div className="challenge-list">
       {GAMES.map((g) => (
-        <motion.button
-          key={g}
-          type="button"
-          whileHover={{ y: -3 }}
-          onClick={() => setChoice({ game: g, difficulty: "easy" })}
-          className="panel p-4 text-left"
-          aria-label={`Play ${GAME_NAMES[g]}`}
-        >
-          <span className="text-4xl">{GAME_INFO[g].icon}</span>
-          <h3 className="mt-2 font-display text-lg font-semibold">{GAME_NAMES[g]}</h3>
-          <p className="text-xs font-semibold uppercase tracking-wider text-muted">
-            {GAME_INFO[g].skill}
-          </p>
-          <p className="mt-2 text-sm text-muted">{GAME_INFO[g].blurb}</p>
-          <p className="mt-3 text-xs">
+        <Module key={g} weight="thin" label={GAME_NAMES[g]} className="challenge-plate">
+          <p className="challenge-plate__skill">{GAME_INFO[g].skill}</p>
+          <p className="challenge-plate__blurb">{GAME_INFO[g].blurb}</p>
+          <p className="challenge-plate__bests">
             {DIFFICULTIES.map((d) => {
               const best = history.bests[`${g}:${d}`];
               return best === undefined ? null : (
-                <span key={d} className="mr-3" data-testid={`best-${g}-${d}`}>
+                <span key={d} data-testid={`best-${g}-${d}`}>
                   {`${capitalize(d)} best: ${Math.round(best)}`}
                 </span>
               );
             })}
           </p>
-        </motion.button>
+          <PushButton
+            className="challenge-plate__play"
+            onClick={() => setChoice({ game: g, difficulty: "easy" })}
+            aria-label={`Play ${GAME_NAMES[g]}`}
+          >
+            Play
+          </PushButton>
+        </Module>
       ))}
     </div>
   );
@@ -161,9 +155,9 @@ function DiceSetup({
     );
   return (
     <div className="space-y-2">
-      <Button variant="secondary" onClick={roll}>
+      <PushButton variant="secondary" onClick={roll}>
         🎲 Roll the dice
-      </Button>
+      </PushButton>
       {rolls.map((r, k) => (
         // biome-ignore lint/suspicious/noArrayIndexKey: three fixed story slots
         <div key={k} className="flex flex-wrap items-center gap-2 text-sm">
@@ -244,19 +238,21 @@ function GameSetup({
         ? `The press saw you recently. Next on ${dayLabel(nextDay)}.`
         : null;
   return (
-    <Panel
-      title={`${GAME_INFO[game].icon} ${GAME_NAMES[game]}`}
+    <Module
+      weight="heavy"
+      label={GAME_NAMES[game]}
       hint={GAME_INFO[game].blurb}
+      className="challenge-setup"
       actions={
-        <Button variant="secondary" onClick={onBack}>
+        <PushButton variant="secondary" onClick={onBack}>
           All games
-        </Button>
+        </PushButton>
       }
     >
-      <div className="space-y-4">
+      <div className="challenge-setup__body">
         {game !== "story" && (
           <div>
-            <Toggle
+            <RotarySelector
               legend="Difficulty"
               options={DIFFICULTIES.map((d) => ({ label: capitalize(d), value: d }))}
               value={difficulty}
@@ -265,7 +261,7 @@ function GameSetup({
                 onDifficulty(d);
               }}
             />
-            <p className="text-xs text-muted">
+            <p className="challenge-setup__note">
               {game === "simon"
                 ? "Harder starts with harder commands. It gets harder as it goes either way."
                 : `${DIFFICULTY_WORDS[difficulty]}. It gets harder as it goes.`}
@@ -311,16 +307,16 @@ function GameSetup({
             {error}
           </p>
         )}
-        <div className="flex flex-wrap gap-2">
-          <Button
+        <div className="challenge-setup__keys">
+          <PushButton
             onClick={() =>
               onPractice({ game, difficulty, settings, versionId, opponent: opponent || null })
             }
           >
             {opponent ? "Start the duel" : "Practice (free)"}
-          </Button>
+          </PushButton>
           {shop && !opponent && (
-            <Button
+            <PushButton
               variant="secondary"
               disabled={showcaseReason !== null}
               title={showcaseReason ?? undefined}
@@ -338,125 +334,16 @@ function GameSetup({
               }}
             >
               {`Showcase live for the press (${formatMoney(shop.fee)})`}
-            </Button>
+            </PushButton>
           )}
         </div>
         {shop && !opponent && (
-          <p className="text-xs text-muted">
+          <p className="challenge-setup__note">
             {showcaseReason ??
               "Practice is private. A showcase plays in front of the press: a great run wins fans, a bad one gets roasted."}
           </p>
         )}
       </div>
-    </Panel>
-  );
-}
-
-function score(steps: { correct: boolean; points: number | null }[], game: GameId): number {
-  return game === "story"
-    ? steps.reduce((a, s) => a + (s.points ?? 0), 0)
-    : depthOf(steps as never);
-}
-
-function PlayView({
-  view,
-  game,
-  difficulty,
-  run,
-  opponent,
-  best,
-  onBack,
-}: {
-  view: WorldView;
-  game: GameId;
-  difficulty: Difficulty;
-  run: LiveRun;
-  /** The rival product a duel is against. */
-  opponent: string | null;
-  best: number | null;
-  onBack: () => void;
-}) {
-  const Stage = STAGES[game];
-  const readable = useReadable();
-  const me = view.companies.find((c) => c.id === view.me.company?.id);
-  const color = me?.palette.primary ?? "var(--brand)";
-  const duel = run.steps.b.length > 0 || Boolean(run.result?.sides.b);
-  const typing = (side: "a" | "b") =>
-    Object.fromEntries(
-      Object.entries(run.typing)
-        .filter(([k]) => k.startsWith(`${side}:`))
-        .map(([k, v]) => [Number(k.split(":")[1]), v]),
-    );
-  const mine = score(run.steps.a, game);
-  const theirs = score(run.steps.b, game);
-  const max = game === "story" ? 39 : GAME_STEPS[game];
-  const them = rivalAis(view).find((r) => r.productId === opponent);
-  const rival = view.companies.find((c) => c.id === them?.companyId);
-  return (
-    <Panel
-      title={`${GAME_INFO[game].icon} ${GAME_NAMES[game]} · ${capitalize(difficulty)}`}
-      actions={
-        <Button variant="secondary" onClick={onBack}>
-          {run.status === "running" || run.status === "starting" ? "Leave" : "Play another"}
-        </Button>
-      }
-    >
-      <div className="mb-3 flex flex-wrap items-center gap-4 text-sm">
-        <span data-testid="score" className="font-semibold">{`${Math.round(mine)} of ${max}`}</span>
-        {game !== "story" && <Lives steps={run.steps.a} />}
-        {run.status === "starting" && <span className="text-muted">Getting your AI ready…</span>}
-        {run.status === "running" && <span className="text-muted">Playing…</span>}
-        {best !== null && <span className="text-muted">{`Your best: ${Math.round(best)}`}</span>}
-      </div>
-      {run.error && (
-        <p role="alert" className="mb-3 text-sm text-danger">
-          {run.error}
-        </p>
-      )}
-      {duel ? (
-        <div className="grid gap-4 md:grid-cols-2">
-          {(["a", "b"] as const).map((side) => (
-            <section key={side} aria-label={side === "a" ? "Your AI" : "Their AI"}>
-              <p
-                className="mb-2 text-xs font-semibold uppercase tracking-wider"
-                style={{
-                  color: side === "a" ? color : rival ? readable(rival.palette.primary) : undefined,
-                }}
-              >
-                {side === "a"
-                  ? `${me?.name ?? "You"} · ${Math.round(mine)}`
-                  : `${them ? `${them.companyName}'s ${them.productName}` : "Rival"} · ${Math.round(theirs)}`}
-              </p>
-              <Stage
-                steps={run.steps[side]}
-                typing={typing(side)}
-                color={side === "a" ? color : (rival?.palette.primary ?? "#888")}
-                compact
-              />
-            </section>
-          ))}
-        </div>
-      ) : (
-        <Stage steps={run.steps.a} typing={typing("a")} color={color} />
-      )}
-      {run.status === "done" && (
-        <motion.p
-          initial={{ scale: 1.3, opacity: 0 }}
-          animate={{ scale: 1, opacity: 1 }}
-          className="mt-4 font-display text-xl font-bold"
-          data-testid="result"
-        >
-          {duel
-            ? mine > theirs
-              ? `You win the duel, ${Math.round(mine)}–${Math.round(theirs)}!`
-              : mine < theirs
-                ? `They win, ${Math.round(theirs)}–${Math.round(mine)}.`
-                : `A tie, ${Math.round(mine)}–${Math.round(theirs)}.`
-            : best !== null && mine >= best
-              ? `New personal best: ${Math.round(mine)}!`
-              : `Finished with ${Math.round(mine)} of ${max}.`}
-        </motion.p>
-      )}
-    </Panel>
+    </Module>
   );
 }

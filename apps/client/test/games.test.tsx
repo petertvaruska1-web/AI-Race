@@ -119,6 +119,9 @@ describe("Playground games", () => {
       data: { kind: "done", result: { sides: { a: { steps: [quiz], score: 1, maxScore: 12 } } } },
     });
     await answerRuns();
+    // The run plays back at a watchable pace; Skip shows how it ended at once (§10.1).
+    expect(screen.queryByTestId("result")).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: "Skip to the result" }));
     expect(await screen.findByTestId("result")).toBeTruthy();
   });
 

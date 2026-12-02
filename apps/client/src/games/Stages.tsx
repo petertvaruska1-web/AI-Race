@@ -6,6 +6,7 @@ import {
   STORY_MAX_POINTS,
 } from "@airace/protocol";
 import { AnimatePresence, motion } from "motion/react";
+import { answerText, type Phase } from "./director.ts";
 import { DICE, type Pic, Picture } from "./pictures.tsx";
 
 // The game stages (playtest pack §4.2): each draws the steps the worker streamed, with the
@@ -18,7 +19,20 @@ export type StageProps = {
   /** The AI's color (its company's). */
   color: string;
   compact?: boolean;
+  /** The current (last) step's beat while it plays back (§10.1); absent: everything settled. */
+  phase?: Phase;
+  /** Characters of the current step's answer shown so far. */
+  typed?: number;
 };
+
+const ORDER: Phase[] = ["question", "thinking", "answer", "verdict", "move"];
+/** Whether the current step has reached `from` (always, when nothing is playing back). */
+export const reached = (phase: Phase | undefined, from: Phase): boolean =>
+  phase === undefined || ORDER.indexOf(phase) >= ORDER.indexOf(from);
+/** The steps the board has moved for: the current one only at its "move" beat. */
+export function settled(steps: MinigameStep[], phase: Phase | undefined): MinigameStep[] {
+  return reached(phase, "move") ? steps : steps.slice(0, -1);
+}
 
 const CHECK_WORDS: Record<string, string> = {
   one_word: "Answer in one word",
@@ -52,34 +66,37 @@ function SureBars({
   step,
   color,
   labels,
+  phase,
 }: {
   step: MinigameStep;
   color: string;
   labels?: string[];
+  phase?: Phase;
 }) {
   if (!step.options || !step.sure) return null;
+  // The gauges move to the AI's real sureness while it thinks (§10.1).
+  const sure = (i: number) => (reached(phase, "thinking") ? (step.sure?.[i] ?? 0) : 0);
+  const judged = reached(phase, "verdict");
   return (
-    <ul className="mt-3 space-y-1.5 text-sm">
+    <ul className="stage-sures">
       {step.options.map((o, i) => {
-        const chosen = step.choice === i;
-        const right = step.answerIndex === i;
+        const chosen = step.choice === i && reached(phase, "answer");
+        const right = step.answerIndex === i && judged;
         return (
-          <li key={o} className="grid grid-cols-[minmax(0,10rem)_1fr_3rem] items-center gap-2">
+          <li key={o} className="stage-sure">
             <span className={`truncate ${chosen ? "font-semibold" : "text-muted"}`}>
               {labels?.[i] ?? o}
               {right && <span className="ml-1 text-good">✓</span>}
             </span>
-            <span className="h-2 rounded-full bg-surface-2">
+            <span className="stage-sure__bar">
               <motion.span
-                className="block h-2 rounded-full"
-                style={{ backgroundColor: chosen ? color : "var(--color-muted)" }}
+                className="block h-full rounded-full"
+                style={{ backgroundColor: chosen ? color : "var(--muted)" }}
                 initial={{ width: 0 }}
-                animate={{ width: `${Math.round(100 * (step.sure?.[i] ?? 0))}%` }}
+                animate={{ width: `${Math.round(100 * sure(i))}%` }}
               />
             </span>
-            <span className="text-right text-xs text-muted">
-              {Math.round(100 * (step.sure?.[i] ?? 0))}%
-            </span>
+            <span className="text-right text-xs text-muted">{Math.round(100 * sure(i))}%</span>
           </li>
         );
       })}
@@ -87,23 +104,47 @@ function SureBars({
   );
 }
 
-function Verdict({ step }: { step: MinigameStep }) {
+/** The verdict lamp, lit at the step's verdict beat. */
+function Verdict({ step, phase }: { step: MinigameStep; phase?: Phase }) {
+  if (!reached(phase, "verdict")) return null;
   return (
     <motion.p
       initial={{ scale: 1.4, opacity: 0 }}
       animate={{ scale: 1, opacity: 1 }}
-      className={`mt-2 text-sm font-bold ${step.correct ? "text-good" : "text-danger"}`}
+      className={`stage-verdict ${step.correct ? "text-good" : "text-danger"}`}
     >
+      <span className="lamp" data-state={step.correct ? "ready" : "problem"} aria-hidden="true" />
       {step.correct ? "Right!" : "Not this time"}
     </motion.p>
   );
 }
 
-function Typed({ step, typing }: { step: MinigameStep; typing: Record<number, string> }) {
-  const text = step.reply ?? typing[step.attempt] ?? "";
+/**
+ * The AI's answer, exactly as it wrote or chose it (R1), typing out at reading speed while the
+ * step plays back: only how much of it shows is paced, never what it says.
+ */
+function Answer({
+  step,
+  typing,
+  typed,
+  phase,
+}: {
+  step: MinigameStep;
+  typing: Record<number, string>;
+  typed?: number;
+  phase?: Phase;
+}) {
+  const full =
+    step.reply === null && !step.options ? (typing[step.attempt] ?? "") : answerText(step);
+  const text = typed === undefined ? full : full.slice(0, typed);
+  const empty = text === "" && reached(phase, "verdict");
   return (
-    <p className="player-text mt-2 whitespace-pre-wrap break-words rounded-lg bg-surface-2 p-2 text-sm">
-      {text || <span className="italic text-muted">(no answer)</span>}
+    <p className="stage-answer player-text">
+      <span className="stage-answer__mark" aria-hidden="true">
+        ›
+      </span>
+      <span data-testid="ai-answer">{text}</span>
+      {empty && <span className="italic text-muted">(no answer)</span>}
     </p>
   );
 }
@@ -119,18 +160,54 @@ function cellXY(d: number): { x: number; y: number } {
   return { x: col * CELL + CELL / 2, y: row * CELL + CELL / 2 };
 }
 
-export function MazeStage({ steps, typing, color, compact }: StageProps) {
+/** The question the step asks, then its answers or the AI's own words, the gauges and verdict. */
+function StepPanel({
+  now,
+  typing,
+  color,
+  compact,
+  phase,
+  typed,
+  children,
+}: {
+  now: MinigameStep;
+  typing: Record<number, string>;
+  color: string;
+  compact?: boolean;
+  phase?: Phase;
+  typed?: number;
+  children?: React.ReactNode;
+}) {
+  return (
+    <div className="display stage-step">
+      {children}
+      <Answer step={now} typing={typing} typed={typed} phase={phase} />
+      {!compact && <SureBars step={now} color={color} phase={phase} />}
+      <Verdict step={now} phase={phase} />
+    </div>
+  );
+}
+
+/** How an option's key looks: picked once the AI answers, right or wrong at the verdict. */
+function optionState(step: MinigameStep, i: number, phase?: Phase): string {
+  if (step.choice !== i || !reached(phase, "answer")) return "";
+  if (!reached(phase, "verdict")) return "stage-option--picked";
+  return step.correct ? "stage-option--right" : "stage-option--wrong";
+}
+
+export function MazeStage({ steps, typing, color, compact, phase, typed }: StageProps) {
   const total = GAME_STEPS.maze;
-  const depth = depthOf(steps);
+  const done = settled(steps, phase);
+  const depth = depthOf(done);
   const rows = Math.ceil(total / COLS);
-  const misses = (d: number) => steps.filter((s) => s.depth === d && !s.correct).length;
+  const misses = (d: number) => done.filter((s) => s.depth === d && !s.correct).length;
   const now = last(steps);
   const orb = cellXY(Math.min(depth, total - 1));
   return (
-    <div>
+    <div className="stage">
       <svg
         viewBox={`0 0 ${COLS * CELL} ${rows * CELL}`}
-        className={compact ? "w-full max-w-xs" : "w-full max-w-md"}
+        className={compact ? "stage-board w-full max-w-xs" : "stage-board w-full max-w-md"}
         role="img"
         aria-label={`Puzzle maze, depth ${depth} of ${total}`}
         data-depth={depth}
@@ -147,7 +224,7 @@ export function MazeStage({ steps, typing, color, compact }: StageProps) {
                 width={CELL - 8}
                 height={CELL - 8}
                 rx={10}
-                fill={cleared ? color : "var(--color-surface-2)"}
+                fill={cleared ? color : "var(--surface-2)"}
                 fillOpacity={cleared ? 0.35 : 1}
                 stroke={d === depth ? color : "transparent"}
                 strokeWidth={2}
@@ -159,7 +236,7 @@ export function MazeStage({ steps, typing, color, compact }: StageProps) {
                   x={x - CELL / 2 + 10 + k * 12}
                   y={y + CELL / 2 - 8}
                   fontSize={11}
-                  fill="var(--color-danger)"
+                  fill="var(--danger)"
                 >
                   ✗
                 </text>
@@ -178,32 +255,29 @@ export function MazeStage({ steps, typing, color, compact }: StageProps) {
           style={{ filter: `drop-shadow(0 0 6px ${color})` }}
         />
       </svg>
-      {now && !compact && (
-        <div className="mt-3 rounded-xl border border-border p-3">
-          <p className="player-text font-semibold">{String(now.display.question ?? now.prompt)}</p>
-          {now.options ? (
-            <div className="mt-3 flex flex-wrap gap-2">
+      {now && (
+        <StepPanel
+          now={now}
+          typing={typing}
+          color={color}
+          compact={compact}
+          phase={phase}
+          typed={typed}
+        >
+          <p className="stage-question player-text">{String(now.display.question ?? now.prompt)}</p>
+          {now.options && (
+            <div className="stage-options">
               {now.options.map((o, i) => (
                 <span
                   key={o}
-                  className={`rounded-t-2xl border-2 px-4 pb-1 pt-3 text-sm font-semibold ${
-                    now.choice === i
-                      ? now.correct
-                        ? "border-good text-good"
-                        : "border-danger text-danger"
-                      : "border-border text-muted"
-                  }`}
+                  className={`stage-option stage-option--door ${optionState(now, i, phase)}`}
                 >
                   🚪 {o}
                 </span>
               ))}
             </div>
-          ) : (
-            <Typed step={now} typing={typing} />
           )}
-          <SureBars step={now} color={color} />
-          <Verdict step={now} />
-        </div>
+        </StepPanel>
       )}
     </div>
   );
@@ -211,30 +285,32 @@ export function MazeStage({ steps, typing, color, compact }: StageProps) {
 
 // -- Pattern Bridge ---------------------------------------------------------------------------
 
-export function BridgeStage({ steps, typing, color, compact }: StageProps) {
+export function BridgeStage({ steps, typing, color, compact, phase, typed }: StageProps) {
   const total = GAME_STEPS.bridge;
-  const depth = depthOf(steps);
+  const done = settled(steps, phase);
+  const depth = depthOf(done);
   const now = last(steps);
+  const fell = last(done);
   const terms = (now?.display.terms as Pic[] | undefined) ?? [];
   const options = (now?.display.options as Pic[] | undefined) ?? [];
   const W = 36;
   return (
-    <div>
+    <div className="stage">
       <svg
         viewBox={`0 0 ${(total + 2) * W} 120`}
-        className={compact ? "w-full max-w-xs" : "w-full"}
+        className={compact ? "stage-board w-full max-w-xs" : "stage-board w-full"}
         role="img"
         aria-label={`Pattern bridge, ${depth} tiles of ${total}`}
       >
         <defs>
           <linearGradient id="canyon" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" stopColor="var(--color-surface-2)" />
+            <stop offset="0" stopColor="var(--surface-2)" />
             <stop offset="1" stopColor="#000" stopOpacity="0.6" />
           </linearGradient>
         </defs>
         <rect x={W} y={70} width={total * W} height={50} fill="url(#canyon)" />
-        <rect x={0} y={60} width={W} height={60} fill="var(--color-surface-2)" />
-        <rect x={(total + 1) * W} y={60} width={W} height={60} fill="var(--color-surface-2)" />
+        <rect x={0} y={60} width={W} height={60} fill="var(--surface-2)" />
+        <rect x={(total + 1) * W} y={60} width={W} height={60} fill="var(--surface-2)" />
         <text x={(total + 1) * W + 8} y={52} fontSize={18}>
           🏁
         </text>
@@ -254,15 +330,15 @@ export function BridgeStage({ steps, typing, color, compact }: StageProps) {
           />
         ))}
         <AnimatePresence>
-          {now && !now.correct && (
+          {fell && !fell.correct && (
             <motion.rect
-              key={now.attempt}
+              key={fell.attempt}
               data-testid="crumbled"
               x={W + depth * W + 2}
               width={W - 4}
               height={12}
               rx={3}
-              fill="var(--color-danger)"
+              fill="var(--danger)"
               initial={{ y: 60, opacity: 1, rotate: 0 }}
               animate={{ y: 120, opacity: 0, rotate: 25 }}
               transition={{ duration: 0.9 }}
@@ -278,35 +354,36 @@ export function BridgeStage({ steps, typing, color, compact }: StageProps) {
           style={{ filter: `drop-shadow(0 0 6px ${color})` }}
         />
       </svg>
-      {now && !compact && (
-        <div className="mt-3 rounded-xl border border-border p-3">
-          <p className="text-xs font-semibold uppercase tracking-wider text-muted">
-            What comes next?
-          </p>
-          <div className="mt-2 flex flex-wrap items-center gap-2">
+      {now && (
+        <StepPanel
+          now={now}
+          typing={typing}
+          color={color}
+          compact={compact}
+          phase={phase}
+          typed={typed}
+        >
+          <p className="stage-question">What comes next?</p>
+          <div className="stage-pattern">
             {terms.map((t, i) => (
               // biome-ignore lint/suspicious/noArrayIndexKey: pattern terms repeat
               <Picture key={i} p={t} />
             ))}
             <span className="text-2xl text-muted">?</span>
           </div>
-          {now.options ? (
-            <div className="mt-3 flex flex-wrap gap-3">
+          {now.options && (
+            <div className="stage-options">
               {options.map((o, i) => (
                 <span
                   key={`${o.value}-${now.options?.[i]}`}
-                  className={`rounded-xl border-2 p-1 ${now.choice === i ? (now.correct ? "border-good" : "border-danger") : "border-transparent opacity-60"}`}
+                  className={`stage-option stage-option--pic ${optionState(now, i, phase)}`}
                 >
                   <Picture p={o} size={36} />
                 </span>
               ))}
             </div>
-          ) : (
-            <Typed step={now} typing={typing} />
           )}
-          <SureBars step={now} color={color} />
-          <Verdict step={now} />
-        </div>
+        </StepPanel>
       )}
     </div>
   );
@@ -316,44 +393,55 @@ export function BridgeStage({ steps, typing, color, compact }: StageProps) {
 
 const LETTERS = ["A", "B", "C", "D"];
 
-export function QuizStage({ steps, typing, color, compact }: StageProps) {
+export function QuizStage({ steps, typing, color, compact, phase, typed }: StageProps) {
   const total = GAME_STEPS.quiz;
-  const depth = depthOf(steps);
+  const depth = depthOf(settled(steps, phase));
   const now = last(steps);
   const shown = (now?.display.shown as string[] | undefined) ?? now?.options ?? [];
   const struck = new Set((now?.display.struck as string[] | undefined) ?? []);
-  const chosen = now?.choice !== null && now?.options ? now.options[now.choice ?? -1] : null;
+  const judged = reached(phase, "verdict");
+  const chosen =
+    now?.choice !== null && now?.options && reached(phase, "answer")
+      ? now.options[now.choice ?? -1]
+      : null;
   const right =
     now?.options && now.answerIndex !== null
       ? now.options[now.answerIndex]
       : (now?.display.answer as string | undefined);
   return (
-    <div className={`grid gap-4 ${compact ? "" : "md:grid-cols-[1fr_9rem]"}`}>
+    <div className={`stage stage--quiz ${compact ? "" : "stage--with-ladder"}`}>
       {now && (
-        <div className="rounded-2xl border border-border bg-gradient-to-b from-surface-2 to-transparent p-4">
-          <p className="text-xs font-semibold uppercase tracking-wider" style={{ color }}>
-            ★ Quiz Show · {String(now.display.topic ?? "")}
+        <StepPanel
+          now={now}
+          typing={typing}
+          color={color}
+          compact={compact}
+          phase={phase}
+          typed={typed}
+        >
+          <p className="stage-topic" style={{ color }}>
+            {`Quiz Show: ${String(now.display.topic ?? "")}`}
           </p>
-          <p className="player-text mt-2 font-display text-lg font-semibold">
-            {String(now.display.question ?? now.prompt)}
-          </p>
-          {now.options ? (
-            <div className="mt-3 grid gap-2 sm:grid-cols-2">
+          <p className="stage-question player-text">{String(now.display.question ?? now.prompt)}</p>
+          {now.options && (
+            <div className="stage-options stage-options--grid">
               {shown.map((o, i) => (
                 <motion.div
                   key={o}
                   data-testid={struck.has(o) ? "struck" : "answer"}
-                  animate={o === chosen ? { scale: [1, 1.05, 1] } : {}}
-                  className={`rounded-xl border-2 px-3 py-2 text-sm ${
+                  animate={o === chosen && judged ? { scale: [1, 1.05, 1] } : {}}
+                  className={`stage-option ${
                     struck.has(o)
-                      ? "border-transparent line-through opacity-30"
+                      ? "stage-option--struck"
                       : o === chosen
-                        ? now.correct
-                          ? "border-good bg-good/10"
-                          : "border-danger bg-danger/10"
-                        : o === right
-                          ? "border-good/60"
-                          : "border-border"
+                        ? judged
+                          ? now.correct
+                            ? "stage-option--right"
+                            : "stage-option--wrong"
+                          : "stage-option--picked"
+                        : o === right && judged
+                          ? "stage-option--answer"
+                          : ""
                   }`}
                 >
                   <span className="mr-2 font-bold text-muted">{LETTERS[i]}</span>
@@ -361,21 +449,17 @@ export function QuizStage({ steps, typing, color, compact }: StageProps) {
                 </motion.div>
               ))}
             </div>
-          ) : (
-            <Typed step={now} typing={typing} />
           )}
-          {!compact && <SureBars step={now} color={color} />}
-          <Verdict step={now} />
-        </div>
+        </StepPanel>
       )}
       {!compact && (
-        <ol aria-label="Prize ladder" className="flex flex-col-reverse gap-1 text-xs">
+        <ol aria-label="Prize ladder" className="display stage-ladder">
           {Array.from({ length: total }, (_, k) => (
             <li
               // biome-ignore lint/suspicious/noArrayIndexKey: ladder rungs are fixed
               key={k}
               data-testid={k < depth ? "rung-won" : "rung"}
-              className={`rounded px-2 py-0.5 text-right ${k < depth ? "font-bold text-on-brand" : k === depth ? "border border-border" : "text-muted"}`}
+              className={`stage-rung ${k < depth ? "stage-rung--won" : k === depth ? "stage-rung--now" : ""}`}
               style={k < depth ? { backgroundColor: color } : {}}
             >
               {k + 1}
@@ -392,7 +476,7 @@ export function QuizStage({ steps, typing, color, compact }: StageProps) {
 function Die({ emoji, label, rolling }: { emoji: string; label: string; rolling: boolean }) {
   return (
     <motion.div
-      className="flex w-24 flex-col items-center rounded-2xl border-2 border-border bg-surface-2 p-2 text-center"
+      className="stage-die"
       initial={rolling ? { rotate: -180, scale: 0.6 } : false}
       animate={{ rotate: 0, scale: 1 }}
       transition={{ type: "spring", stiffness: 160, damping: 12 }}
@@ -403,45 +487,53 @@ function Die({ emoji, label, rolling }: { emoji: string; label: string; rolling:
   );
 }
 
-export function StoryDiceStage({ steps, typing, color, compact }: StageProps) {
-  const points = steps.reduce((a, s) => a + (s.points ?? 0), 0);
+export function StoryDiceStage({ steps, typing, color, compact, phase, typed }: StageProps) {
+  const now = last(steps);
+  // A story's points count once the audience has judged it.
+  const counted = reached(phase, "verdict") ? steps : steps.slice(0, -1);
+  const points = counted.reduce((a, s) => a + (s.points ?? 0), 0);
   return (
-    <div className="space-y-4">
-      <p className="text-sm font-semibold">
-        {`${Math.round(points)} of ${STORY_MAX_POINTS} audience points`}
-      </p>
-      {steps.map((s) => {
+    <div className="stage stage--dice">
+      <p className="stage-points">{`${Math.round(points)} of ${STORY_MAX_POINTS} audience points`}</p>
+      {[...steps].reverse().map((s) => {
+        const current = s === now;
+        const at = current ? phase : undefined;
         const faces = (s.display.faces as (number | null)[] | undefined) ?? [];
         const hero = DICE.hero[faces[0] ?? 0];
         const situation = DICE.situation[faces[1] ?? 0];
         const word = faces[2] === null || faces[2] === undefined ? null : DICE.word[faces[2]];
-        const audience = s.audience ?? 0;
+        const judged = reached(at, "verdict");
+        const audience = judged ? (s.audience ?? 0) : 0;
         return (
-          <div key={s.attempt} className="rounded-2xl border border-border p-3">
-            <div className="flex flex-wrap gap-2">
-              {hero && <Die emoji={hero.emoji} label={hero.label} rolling />}
-              {situation && <Die emoji={situation.emoji} label={situation.label} rolling />}
+          <div key={s.attempt} className="display stage-story">
+            <div className="stage-dice">
+              {hero && <Die emoji={hero.emoji} label={hero.label} rolling={current} />}
+              {situation && (
+                <Die emoji={situation.emoji} label={situation.label} rolling={current} />
+              )}
               {word ? (
-                <Die emoji={word.emoji} label={`use "${word.label}"`} rolling />
+                <Die emoji={word.emoji} label={`use "${word.label}"`} rolling={current} />
               ) : (
                 <Die emoji="🎲" label="no rule" rolling={false} />
               )}
             </div>
-            {!compact && <Typed step={s} typing={typing} />}
-            <div className="mt-2 flex items-center gap-3 text-sm">
-              <span aria-hidden>👏</span>
-              <span className="h-2 flex-1 rounded-full bg-surface-2">
+            {!compact && (
+              <Answer step={s} typing={typing} typed={current ? typed : undefined} phase={at} />
+            )}
+            <div className="stage-applause">
+              <span className="engrave">Applause</span>
+              <span className="stage-sure__bar flex-1">
                 <motion.span
-                  className="block h-2 rounded-full"
+                  className="block h-full rounded-full"
                   style={{ backgroundColor: color }}
                   initial={{ width: 0 }}
                   animate={{ width: `${Math.round(100 * audience)}%` }}
                 />
               </span>
-              {s.ruleMet !== null && (
+              {judged && s.ruleMet !== null && (
                 <span
                   data-testid="rule"
-                  className={`rounded-full px-2 py-0.5 text-xs font-semibold ${s.ruleMet ? "bg-good/20 text-good" : "bg-danger/20 text-danger"}`}
+                  className={`stage-rule ${s.ruleMet ? "text-good" : "text-danger"}`}
                 >
                   {s.ruleMet ? `used "${word?.label}" ✓` : `forgot "${word?.label}"`}
                 </span>
@@ -456,30 +548,44 @@ export function StoryDiceStage({ steps, typing, color, compact }: StageProps) {
 
 // -- Simon Says -------------------------------------------------------------------------------
 
-export function SimonStage({ steps, typing, compact }: StageProps) {
+export function SimonStage({ steps, typing, compact, phase, typed }: StageProps) {
+  const now = last(steps);
   return (
-    <ol className="space-y-2">
+    <ol className="stage stage--simon">
       <AnimatePresence initial={false}>
-        {[...steps].reverse().map((s) => (
-          <motion.li
-            key={s.attempt}
-            data-testid={s.correct ? "card-green" : "card-red"}
-            initial={{ rotateX: 90, opacity: 0 }}
-            animate={{ rotateX: 0, opacity: 1 }}
-            className={`rounded-xl border-2 p-3 ${s.correct ? "border-good/70" : "border-danger/70"}`}
-          >
-            <p className="text-xs font-semibold uppercase tracking-wider text-muted">
-              Simon says · {CHECK_WORDS[String(s.display.check)] ?? "Follow the instruction"}
-            </p>
-            <p className="player-text mt-1 font-semibold">
-              {String(s.display.instruction ?? s.prompt)}
-            </p>
-            {!compact && <Typed step={s} typing={typing} />}
-            <p className={`mt-1 text-sm font-bold ${s.correct ? "text-good" : "text-danger"}`}>
-              {s.correct ? "Done right" : "Not quite"}
-            </p>
-          </motion.li>
-        ))}
+        {[...steps].reverse().map((s) => {
+          const at = s === now ? phase : undefined;
+          const judged = reached(at, "verdict");
+          return (
+            <motion.li
+              key={s.attempt}
+              data-testid={judged ? (s.correct ? "card-green" : "card-red") : "card-open"}
+              initial={{ rotateX: 90, opacity: 0 }}
+              animate={{ rotateX: 0, opacity: 1 }}
+              className={`display stage-card ${judged ? (s.correct ? "stage-card--green" : "stage-card--red") : ""}`}
+            >
+              <p className="stage-topic">
+                {`Simon says: ${CHECK_WORDS[String(s.display.check)] ?? "Follow the instruction"}`}
+              </p>
+              <p className="stage-question player-text">
+                {String(s.display.instruction ?? s.prompt)}
+              </p>
+              {!compact && (
+                <Answer step={s} typing={typing} typed={s === now ? typed : undefined} phase={at} />
+              )}
+              {judged && (
+                <p className={`stage-verdict ${s.correct ? "text-good" : "text-danger"}`}>
+                  <span
+                    className="lamp"
+                    data-state={s.correct ? "ready" : "problem"}
+                    aria-hidden="true"
+                  />
+                  {s.correct ? "Done right" : "Not quite"}
+                </p>
+              )}
+            </motion.li>
+          );
+        })}
       </AnimatePresence>
     </ol>
   );
