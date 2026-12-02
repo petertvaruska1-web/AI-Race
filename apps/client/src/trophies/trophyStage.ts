@@ -1,5 +1,8 @@
 import type { MilestoneId } from "@airace/protocol";
 import * as THREE from "three";
+import { drawPicture } from "../pictures/draw.ts";
+import type { PictureId } from "../pictures/set.generated.ts";
+import { MILESTONE_PICTURES } from "../surprises/milestonePictures.ts";
 import type { Stage3D } from "../three/engine.ts";
 import { darkMetal, glowing } from "../three/materials.ts";
 
@@ -138,6 +141,40 @@ export function makeTrophyStage(earned: MilestoneId[], o: { still: boolean }): T
     return g;
   }
 
+  /** The milestone's picture engraved on a small gold plate, where a 2D canvas is available. */
+  const plateGeo = keep(new THREE.PlaneGeometry(0.26, 0.26));
+  function plate(id: MilestoneId): THREE.Mesh {
+    const pic: PictureId = MILESTONE_PICTURES[id];
+    const canvas = document.createElement("canvas");
+    canvas.width = 128;
+    canvas.height = 128;
+    const ctx = canvas.getContext?.("2d");
+    let texture: THREE.CanvasTexture | null = null;
+    if (ctx) {
+      ctx.fillStyle = "#8f7230";
+      ctx.fillRect(0, 0, 128, 128);
+      ctx.strokeStyle = "#5a4517";
+      ctx.lineWidth = 6;
+      ctx.strokeRect(3, 3, 122, 122);
+      // Engraved: a light lower edge under the dark cut.
+      drawPicture(ctx, pic, 16, 19, 96, "rgba(255,226,150,0.55)");
+      drawPicture(ctx, pic, 16, 16, 96, "#1f1606");
+      texture = keep(new THREE.CanvasTexture(canvas));
+      texture.colorSpace = THREE.SRGBColorSpace;
+    }
+    const mat = keep(
+      new THREE.MeshStandardMaterial({
+        color: texture ? 0xffffff : 0xc9a54e,
+        map: texture,
+        metalness: 0.25,
+        roughness: 0.55,
+      }),
+    );
+    const m = new THREE.Mesh(plateGeo, mat);
+    m.name = `plate-${id}`;
+    return m;
+  }
+
   const BUILD: Record<Kind, () => THREE.Object3D> = { cup, star, plaque };
   const standing = new Map<MilestoneId, THREE.Object3D>();
   let order: MilestoneId[] = [];
@@ -169,6 +206,11 @@ export function makeTrophyStage(earned: MilestoneId[], o: { still: boolean }): T
       if (standing.has(id)) continue;
       const t = BUILD[KIND[id]]();
       t.name = `trophy-${id}`;
+      // Its picture on a plate leaning against the trophy's foot.
+      const p = plate(id);
+      p.position.set(0, 0.15, 0.32);
+      p.rotation.x = -0.3;
+      t.add(p);
       standing.set(id, t);
       shelf.add(t);
     }

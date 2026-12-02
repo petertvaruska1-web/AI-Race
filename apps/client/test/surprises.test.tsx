@@ -1,10 +1,11 @@
-import type { Catalog, Discovery } from "@airace/protocol";
+import { type Catalog, type Discovery, MILESTONE_IDS, MILESTONE_NAMES } from "@airace/protocol";
 import { BALANCE_TEST, type WorldState } from "@airace/sim";
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it } from "vitest";
 import sampleCatalog from "../../../packages/protocol/fixtures/catalog.sample.json";
 import { Toasts } from "../src/components/Toasts.tsx";
+import { PICTURES } from "../src/pictures/set.generated.ts";
 import { Company } from "../src/screens/Company.tsx";
 import { DataStep } from "../src/screens/lab/DataStep.tsx";
 import { useCatalog } from "../src/store/catalog.ts";
@@ -13,6 +14,7 @@ import { useSession } from "../src/store/session.ts";
 import { useWindows } from "../src/store/windows.ts";
 import { InterviewMode } from "../src/surprises/Interview.tsx";
 import { PARROT_WARNING } from "../src/surprises/Notebook.tsx";
+import { MILESTONE_PICTURES } from "../src/surprises/Trophies.tsx";
 import { WindowHost } from "../src/windows/WindowHost.tsx";
 import { liveGame } from "./mockSocket.ts";
 import { apply, launchedWorld, SCORES, trainedWorld, viewOf } from "./views.ts";
@@ -316,6 +318,17 @@ describe("discoveries, the notebook and the trophy shelf", () => {
     expect(await screen.findByText("Saved. Only your company's AI reads this.")).toBeTruthy();
   });
 
+  it("every milestone has a picture of the set, shown beside its name", () => {
+    for (const id of MILESTONE_IDS) expect(MILESTONE_PICTURES[id] in PICTURES).toBe(true);
+    const earned = launchedWorld();
+    earned.companies.c1?.milestones.push({ id: "dataCenter", day: earned.day, detail: null });
+    useWindows.setState({ stack: [], seq: 0 });
+    render(<WindowHost view={viewOf(earned)} />);
+    act(() => useWindows.getState().open({ kind: "milestones" }));
+    const item = screen.getByText(MILESTONE_NAMES.dataCenter).closest("li");
+    expect(item?.querySelector('svg.picture[aria-hidden="true"]')).toBeTruthy();
+  });
+
   it("the shelf shows only earned milestones, and a new one bursts once", async () => {
     const before = launchedWorld();
     render(<Company view={viewOf(trainedWorld())} />);
@@ -324,7 +337,11 @@ describe("discoveries, the notebook and the trophy shelf", () => {
     earned.companies.c1?.milestones.push({ id: "dataCenter", day: earned.day, detail: null });
     const { rerender } = render(<Toasts view={viewOf(before)} />);
     rerender(<Toasts view={viewOf(earned)} />);
-    expect(await screen.findAllByText(/A data center opened/)).toHaveLength(1);
+    const slip = await screen.findAllByText(/A data center opened/);
+    expect(slip).toHaveLength(1);
+    // The slip reads the milestone's name, with its picture beside it (C63), not an emoji.
+    expect(slip[0]?.textContent).toBe(MILESTONE_NAMES.dataCenter);
+    expect(slip[0]?.closest("button")?.querySelector("svg.picture")).toBeTruthy();
     rerender(<Toasts view={viewOf(earned)} />);
     expect(screen.getAllByText(/A data center opened/)).toHaveLength(1);
     render(<Company view={viewOf(earned)} />);

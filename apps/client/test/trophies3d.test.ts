@@ -18,6 +18,13 @@ describe("trophies in 3D on a lit shelf", () => {
     stage.dispose();
   });
 
+  it("each trophy carries its milestone's picture on a plate (built without a canvas too)", () => {
+    const stage = makeTrophyStage(["firstPaying", "gradeA"], { still: true });
+    expect(stage.scene.getObjectByName("plate-firstPaying")).toBeTruthy();
+    expect(stage.scene.getObjectByName("plate-gradeA")).toBeTruthy();
+    stage.dispose();
+  });
+
   it("adds a newly earned trophy without rebuilding the rest", () => {
     const stage = makeTrophyStage(["firstPaying"], { still: true });
     const first = stage.scene.getObjectByName("trophy-firstPaying");

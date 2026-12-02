@@ -2,10 +2,12 @@ import { MILESTONE_NAMES, type NewsView, type WorldView } from "@airace/protocol
 import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useRef, useState } from "react";
 import { monthName } from "../format.ts";
+import { Picture } from "../pictures/Picture.tsx";
+import type { PictureId } from "../pictures/set.generated.ts";
 import { usePlaybackStore } from "../store/playback.ts";
 import { useVotes } from "../store/votes.ts";
 import { useWindows, type WindowSpec } from "../store/windows.ts";
-import { MILESTONE_ICONS } from "../surprises/Trophies.tsx";
+import { MILESTONE_PICTURES } from "../surprises/milestonePictures.ts";
 
 const SHOW_MS = 7000;
 /** What a slip is about: the player's own results first, then the news (a busy month end). */
@@ -67,6 +69,8 @@ type Toast = {
   opens: WindowSpec;
   /** News of how a challenge went: it waits while the player is watching one (§10.1). */
   spoiler?: boolean;
+  /** A picture beside the headline (a milestone's). */
+  pic?: PictureId;
 };
 
 /** News topics that tell how a challenge or battle went. */
@@ -223,7 +227,8 @@ export function Toasts({ view }: { view: WorldView }) {
         .map((m) => ({
           id: `milestone-${m.id}`,
           label: "Milestone",
-          headline: `${MILESTONE_ICONS[m.id]} ${MILESTONE_NAMES[m.id]}`,
+          headline: MILESTONE_NAMES[m.id],
+          pic: MILESTONE_PICTURES[m.id],
           good: true,
           burst: true,
           opens: { kind: "milestones" } as WindowSpec,
@@ -329,6 +334,7 @@ export function Toasts({ view }: { view: WorldView }) {
                 <span className="slip__label">{t.label}</span>
                 <span className="player-text block font-semibold leading-snug">{t.headline}</span>
               </span>
+              {t.pic && <Picture id={t.pic} size={30} className="slip__pic ml-auto" />}
             </button>
           </motion.div>
         ))}

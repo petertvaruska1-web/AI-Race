@@ -1,24 +1,13 @@
-import { MILESTONE_NAMES, type MilestoneId, type WorldView } from "@airace/protocol";
+import { MILESTONE_NAMES, type WorldView } from "@airace/protocol";
 import { motion } from "motion/react";
 import { dayLabel } from "../format.ts";
+import { Picture } from "../pictures/Picture.tsx";
 import { useWindows } from "../store/windows.ts";
 import { TrophyShelf3D } from "../trophies/TrophyShelf3D.tsx";
 import { Section, WindowFrame, type WindowProps } from "../windows/WindowFrame.tsx";
+import { MILESTONE_PICTURES } from "./milestonePictures.ts";
 
-export const MILESTONE_ICONS: Record<MilestoneId, string> = {
-  firstSentence: "💬",
-  firstFact: "📘",
-  firstProgram: "💻",
-  customers1k: "👥",
-  customers100k: "🏙️",
-  customers1m: "🌍",
-  firstPaying: "💳",
-  firstProfit: "📈",
-  numberOne: "🥇",
-  beatArch: "⚔️",
-  dataCenter: "🏭",
-  gradeA: "🅰️",
-};
+export { MILESTONE_PICTURES } from "./milestonePictures.ts";
 
 /** The trophy shelf: only milestones already earned (never a list of what is left, R5). */
 export function TrophyShelf({ view }: { view: WorldView }) {
@@ -65,9 +54,7 @@ export function MilestonesWindow({ entry, view }: WindowProps) {
         <ul className="space-y-3">
           {earned.map((m) => (
             <li key={m.id} className="flex items-center gap-3">
-              <span aria-hidden="true" className="text-2xl">
-                {MILESTONE_ICONS[m.id]}
-              </span>
+              <Picture id={MILESTONE_PICTURES[m.id]} size={30} tone="engraved" />
               <span>
                 <span className="block font-semibold">{MILESTONE_NAMES[m.id]}</span>
                 <span className="player-text block text-xs text-muted">
