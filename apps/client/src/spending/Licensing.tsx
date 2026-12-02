@@ -436,7 +436,7 @@ export function LicensesPanel({ view }: { view: WorldView }) {
       ) : (
         <ul className="space-y-3">
           {deals.map((d) => (
-            <li key={d.id} className="rounded-xl border border-border p-3 text-sm">
+            <li key={d.id} className="inset text-sm">
               <p className="font-semibold">{`${d.aiName} powers ${d.productName} for ${groupList(d.groups)}`}</p>
               <p className="text-xs text-muted">
                 {d.role === "licensee"
@@ -486,9 +486,7 @@ export function LicensesPanel({ view }: { view: WorldView }) {
           ))}
           {offers.length > 0 && (
             <li>
-              <p className="text-xs font-semibold uppercase tracking-wider text-muted">
-                Your offers
-              </p>
+              <p className="field-label">Your offers</p>
               <OffersList view={view} offers={offers} />
             </li>
           )}

@@ -360,7 +360,7 @@ function ArchStrip({ view }: { view: WorldView }) {
     <button
       type="button"
       onClick={() => go({ screen: "world", worldId: view.world.id, tab: "rivals" })}
-      className="lift mt-4 flex w-full items-center gap-3 rounded-xl border border-border px-3 py-2 text-left text-sm"
+      className="inset lift mt-4 flex items-center gap-3 text-sm"
     >
       <Logo logo={arch.logo} palette={arch.palette} size={28} />
       <span className="min-w-0 flex-1">

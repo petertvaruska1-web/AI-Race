@@ -101,7 +101,7 @@ export function CardsChip({ view }: { view: WorldView }) {
       aria-label={label}
       title={label}
       onClick={(e) => open({ kind: "cards" }, e.currentTarget)}
-      className={`max-w-[200px] shrink truncate rounded-full border px-3 py-1 text-xs font-semibold ${mine ? "border-border text-muted" : "border-brand text-brand"}`}
+      className={`push push--quiet push--small max-w-[200px] shrink truncate ${mine ? "" : "text-brand"}`}
     >
       {label}
     </button>
@@ -183,11 +183,11 @@ export function CardsPanel({ view }: { view: WorldView }) {
           <li>Then press Connect your computer whenever you play.</li>
         </ol>
         <div className="flex flex-wrap gap-3">
-          <a className="rounded-lg border border-border px-3 py-2 text-sm" href="/helper/setup.cmd">
+          <a className="push push--secondary" href="/helper/setup.cmd">
             Get the helper
           </a>
           {connect && (
-            <a className="rounded-lg bg-brand px-3 py-2 text-sm text-on-brand" href={connect}>
+            <a className="push push--primary" href={connect}>
               Connect your computer
             </a>
           )}

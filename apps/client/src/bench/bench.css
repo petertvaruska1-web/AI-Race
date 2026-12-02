@@ -4351,6 +4351,23 @@
     padding: 3px 10px;
     font-size: 13px;
   }
+  .news-tag {
+    display: inline-block;
+    padding: 1px 7px;
+    border-radius: 4px;
+    font-size: 11.5px;
+    font-weight: 600;
+    color: var(--ink-2);
+    background: rgb(var(--engrave) / 0.08);
+  }
+  .pattern-disc {
+    display: inline-block;
+    border-radius: 50%;
+    box-shadow:
+      inset 0 -3px 6px rgb(0 0 0 / 0.35),
+      inset 0 2px 3px rgb(255 255 255 / 0.35),
+      0 0 0 2px rgb(255 255 255 / 0.12);
+  }
   .stamp-mark {
     display: inline-grid;
     place-items: center;

@@ -212,7 +212,7 @@ export function DayChart({
         {at !== null && (
           <div
             data-testid="readout"
-            className="pointer-events-none absolute top-2 min-w-36 rounded-lg border border-border bg-surface/95 px-3 py-2 text-xs shadow-[var(--glow)]"
+            className="display pointer-events-none absolute top-2 min-w-36 text-xs"
             style={x(at) > width / 2 ? { right: width - x(at) + 12 } : { left: x(at) + 12 }}
           >
             <p className="mb-1 font-semibold">{dayLabel(shownDays[at] ?? 0)}</p>

@@ -14,10 +14,7 @@ export function SampleFeed({
   return (
     <ol className="space-y-3" data-testid="sample-feed">
       {[...samples].reverse().map((s) => (
-        <li
-          key={`${s.step}:${s.prompt}`}
-          className="rounded-xl border border-border bg-surface-2 p-3"
-        >
+        <li key={`${s.step}:${s.prompt}`} className="display">
           <p className="mb-1 text-xs text-muted">
             {totalSteps > 0
               ? `${Math.round((100 * s.step) / totalSteps)}% through`

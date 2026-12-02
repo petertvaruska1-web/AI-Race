@@ -167,10 +167,7 @@ export function Computers({
               const total = Math.max(1, d.openDay - d.startDay);
               const left = Math.max(0, d.openDay - view.world.day);
               return (
-                <li
-                  key={d.id}
-                  className="rounded-xl border border-border bg-surface-2/50 p-3 text-sm"
-                >
+                <li key={d.id} className="inset text-sm">
                   {buildings && (
                     <DataCenter3D
                       built={builtFraction(d, view.world.day)}

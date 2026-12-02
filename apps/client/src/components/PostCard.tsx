@@ -30,7 +30,7 @@ export function PostCard({
   const spotlight = post.author.spotlightId !== null;
   return (
     <article
-      className={`relative rounded-xl border border-border bg-surface/60 p-4 ${onOpen ? "lift" : ""}`}
+      className={`inset relative ${onOpen ? "lift" : ""}`}
       style={{ borderLeft: `3px solid ${tone.color}` }}
     >
       <header className="flex flex-wrap items-baseline gap-x-2">

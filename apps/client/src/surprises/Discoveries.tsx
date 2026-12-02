@@ -27,7 +27,7 @@ const GOOD: Record<DiscoveryKind, boolean> = {
 export function KindBadge({ kind }: { kind: DiscoveryKind }) {
   return (
     <span
-      className="rounded-full px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wider"
+      className="news-tag"
       style={{
         background: GOOD[kind] ? "var(--good-soft, var(--brand-soft))" : "var(--surface-2)",
         color: GOOD[kind] ? "var(--good)" : "var(--danger)",

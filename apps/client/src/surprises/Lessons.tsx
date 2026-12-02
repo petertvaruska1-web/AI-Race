@@ -59,7 +59,7 @@ export function CoachButtons({
           type="button"
           disabled={busy}
           onClick={() => void save("liked")}
-          className="rounded-full border border-border px-2 py-0.5 hover:border-brand"
+          className="push push--quiet push--small"
         >
           <Picture id="thumb-up" size={14} /> Good answer
         </button>
@@ -67,7 +67,7 @@ export function CoachButtons({
           type="button"
           disabled={busy}
           onClick={() => setWriting((w) => !w)}
-          className="rounded-full border border-border px-2 py-0.5 hover:border-brand"
+          className="push push--quiet push--small"
         >
           <Picture id="pencil" size={14} /> Write a better answer
         </button>

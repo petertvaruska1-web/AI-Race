@@ -115,7 +115,7 @@ export function PatternTerm({ p, size = 44 }: { p: Pic; size?: number }) {
         role="img"
         aria-label={p.value}
         title={p.value}
-        className="inline-block rounded-full border-2 border-white/20 shadow"
+        className="pattern-disc"
         style={{ width: size, height: size, backgroundColor: COLOR_HEX[p.value] ?? "#888" }}
       />
     );

@@ -242,9 +242,9 @@ export function InterviewMode({ view }: { view: WorldView }) {
           </select>
         </label>
         {waiting && next !== null && (
-          <p className="rounded-lg bg-brand-soft p-3 text-sm">{`Your next interview: ${dayLabel(next)}`}</p>
+          <p className="inset inset--lit text-sm">{`Your next interview: ${dayLabel(next)}`}</p>
         )}
-        <p className="text-xs font-semibold uppercase tracking-wider text-muted">Prompt cards</p>
+        <p className="field-label">Prompt cards</p>
         <ul className="flex flex-wrap gap-2">
           {cards.map((c) => (
             <li key={c.id}>
@@ -252,7 +252,7 @@ export function InterviewMode({ view }: { view: WorldView }) {
                 type="button"
                 disabled={streaming !== null}
                 onClick={() => void ask(c.prompt, c.id)}
-                className="player-text rounded-full border border-border bg-surface-2 px-3 py-1 text-left text-xs hover:border-brand"
+                className="push push--quiet push--small player-text text-left"
               >
                 {c.prompt}
                 {c.checked && <span className="ml-1 text-muted">· has a right answer</span>}
@@ -296,7 +296,7 @@ export function InterviewMode({ view }: { view: WorldView }) {
           {streaming !== null && (
             <li className="flex flex-col items-start">
               <span className="mb-1 text-xs text-muted">{product.name}</span>
-              <p className="player-text max-w-[80%] rounded-2xl border border-border bg-surface-2 px-4 py-2 text-sm">
+              <p className="display player-text max-w-[80%] text-sm">
                 {streaming === "" ? <span className="text-muted">Thinking…</span> : streaming}
               </p>
             </li>

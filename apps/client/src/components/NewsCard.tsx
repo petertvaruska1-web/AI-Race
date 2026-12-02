@@ -26,20 +26,13 @@ export function NewsCard({
   const commentary = news.topic === "trashTalk";
   return (
     <article
-      className={`relative rounded-xl border border-border bg-surface/40 px-4 py-3 ${onOpen ? "lift" : ""}`}
+      className={`inset relative ${onOpen ? "lift" : ""}`}
       style={{ borderLeft: `3px solid ${color}` }}
     >
-      <p
-        className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-wider"
-        style={{ color }}
-      >
+      <p className="field-label flex items-center gap-2" style={{ color }}>
         {company && <Logo logo={company.logo} palette={company.palette} size={16} />}
         News · day {news.day}
-        {commentary && (
-          <span className="rounded-full bg-surface-2 px-2 py-0.5 normal-case tracking-normal text-muted">
-            Game commentary
-          </span>
-        )}
+        {commentary && <span className="news-tag">Game commentary</span>}
       </p>
       <p className={`player-text mt-1 font-display font-semibold ${commentary ? "italic" : ""}`}>
         {news.headline}

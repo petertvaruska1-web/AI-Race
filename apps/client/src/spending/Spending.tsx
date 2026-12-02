@@ -314,7 +314,7 @@ export function AppsPanel({ view }: { view: WorldView }) {
       ) : (
         <ul className="space-y-3">
           {live.map((a) => (
-            <li key={a.id} className="rounded-xl border border-border p-3">
+            <li key={a.id} className="inset">
               <div className="flex items-center justify-between">
                 <p className="font-semibold">{APP_NAMES[a.kind]}</p>
                 <p role="img" className="text-sm text-yellow-400" aria-label={`${a.rating} stars`}>
@@ -373,7 +373,7 @@ export function FundAppWindow({ entry, view }: { entry: OpenWindow; view: WorldV
               const k = company.shop.apps.find((x) => x.kind === kind);
               if (!k) return null;
               return (
-                <li key={kind} className="rounded-xl border border-border p-3">
+                <li key={kind} className="inset">
                   <p className="font-semibold">{APP_NAMES[kind]}</p>
                   <p className="text-xs text-muted">{APP_HINTS[kind]}</p>
                   <p className="mt-1 text-xs">{`For ${GROUPS[k.group].many.toLowerCase()} · ${formatMoney(k.setup)} to set up, ${formatMoney(k.upkeep)} a month`}</p>
@@ -467,7 +467,7 @@ export function SponsorWindow({ entry, view }: { entry: OpenWindow; view: WorldV
           const k = company.shop.sponsorships.find((x) => x.kind === kind);
           if (!k) return null;
           return (
-            <li key={kind} className="rounded-xl border border-border p-3">
+            <li key={kind} className="inset">
               <Picture id={SPONSOR_WORDS[kind].pic} size={34} tone="engraved" />
               <p className="font-semibold">{SPONSOR_WORDS[kind].name}</p>
               <p className="text-xs text-muted">{`Reaches ${k.groups.map((g) => GROUPS[g].many.toLowerCase()).join(" and ")} for ${k.days} days`}</p>
