@@ -4116,6 +4116,22 @@
   .stage-board {
     display: block;
   }
+  .stage-bay {
+    padding: 0;
+    overflow: hidden;
+  }
+  .stage-bay > svg {
+    margin: 0 auto;
+    padding: 10px;
+  }
+  .stage-bay__canvas {
+    display: block;
+    width: 100%;
+    height: 250px;
+  }
+  .stage-bay--compact .stage-bay__canvas {
+    height: 170px;
+  }
   .stage-step {
     display: flex;
     flex-direction: column;

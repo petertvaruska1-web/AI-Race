@@ -6,6 +6,10 @@ import {
   STORY_MAX_POINTS,
 } from "@airace/protocol";
 import { AnimatePresence, motion } from "motion/react";
+import { Board3D } from "./boards/Board3D.tsx";
+import type { BoardState } from "./boards/board.ts";
+import { makeBridgeBoard } from "./boards/bridgeBoard.ts";
+import { makeMazeBoard } from "./boards/mazeBoard.ts";
 import { answerText, type Phase } from "./director.ts";
 import { DICE, type Pic, Picture } from "./pictures.tsx";
 
@@ -203,58 +207,76 @@ export function MazeStage({ steps, typing, color, compact, phase, typed }: Stage
   const misses = (d: number) => done.filter((s) => s.depth === d && !s.correct).length;
   const now = last(steps);
   const orb = cellXY(Math.min(depth, total - 1));
+  const board: BoardState = {
+    depth,
+    total,
+    misses: Array.from({ length: total }, (_, d) => misses(d)),
+    doors: now?.options && !reached(phase, "move") ? now.options.length : 0,
+    chosen: now && reached(phase, "answer") ? now.choice : null,
+    verdict: now && reached(phase, "verdict") ? now.correct : null,
+    falling: false,
+  };
+  const drawing = (
+    <svg
+      viewBox={`0 0 ${COLS * CELL} ${rows * CELL}`}
+      className={compact ? "stage-board w-full max-w-xs" : "stage-board w-full max-w-md"}
+      role="img"
+      aria-label={`Puzzle maze, depth ${depth} of ${total}`}
+      data-depth={depth}
+    >
+      {Array.from({ length: total }, (_, d) => {
+        const { x, y } = cellXY(d);
+        const cleared = d < depth;
+        return (
+          // biome-ignore lint/suspicious/noArrayIndexKey: maze cells are fixed positions
+          <g key={d}>
+            <rect
+              x={x - CELL / 2 + 4}
+              y={y - CELL / 2 + 4}
+              width={CELL - 8}
+              height={CELL - 8}
+              rx={10}
+              fill={cleared ? color : "var(--surface-2)"}
+              fillOpacity={cleared ? 0.35 : 1}
+              stroke={d === depth ? color : "transparent"}
+              strokeWidth={2}
+            />
+            {Array.from({ length: misses(d) }, (_, k) => (
+              <text
+                // biome-ignore lint/suspicious/noArrayIndexKey: one mark per miss
+                key={k}
+                x={x - CELL / 2 + 10 + k * 12}
+                y={y + CELL / 2 - 8}
+                fontSize={11}
+                fill="var(--danger)"
+              >
+                ✗
+              </text>
+            ))}
+          </g>
+        );
+      })}
+      <text x={cellXY(total - 1).x - 8} y={cellXY(total - 1).y + 6} fontSize={18}>
+        🏁
+      </text>
+      <motion.circle
+        r={12}
+        fill={color}
+        animate={{ cx: orb.x, cy: orb.y }}
+        transition={{ type: "spring", stiffness: 120, damping: 14 }}
+        style={{ filter: `drop-shadow(0 0 6px ${color})` }}
+      />
+    </svg>
+  );
   return (
     <div className="stage">
-      <svg
-        viewBox={`0 0 ${COLS * CELL} ${rows * CELL}`}
-        className={compact ? "stage-board w-full max-w-xs" : "stage-board w-full max-w-md"}
-        role="img"
-        aria-label={`Puzzle maze, depth ${depth} of ${total}`}
-        data-depth={depth}
-      >
-        {Array.from({ length: total }, (_, d) => {
-          const { x, y } = cellXY(d);
-          const cleared = d < depth;
-          return (
-            // biome-ignore lint/suspicious/noArrayIndexKey: maze cells are fixed positions
-            <g key={d}>
-              <rect
-                x={x - CELL / 2 + 4}
-                y={y - CELL / 2 + 4}
-                width={CELL - 8}
-                height={CELL - 8}
-                rx={10}
-                fill={cleared ? color : "var(--surface-2)"}
-                fillOpacity={cleared ? 0.35 : 1}
-                stroke={d === depth ? color : "transparent"}
-                strokeWidth={2}
-              />
-              {Array.from({ length: misses(d) }, (_, k) => (
-                <text
-                  // biome-ignore lint/suspicious/noArrayIndexKey: one mark per miss
-                  key={k}
-                  x={x - CELL / 2 + 10 + k * 12}
-                  y={y + CELL / 2 - 8}
-                  fontSize={11}
-                  fill="var(--danger)"
-                >
-                  ✗
-                </text>
-              ))}
-            </g>
-          );
-        })}
-        <text x={cellXY(total - 1).x - 8} y={cellXY(total - 1).y + 6} fontSize={18}>
-          🏁
-        </text>
-        <motion.circle
-          r={12}
-          fill={color}
-          animate={{ cx: orb.x, cy: orb.y }}
-          transition={{ type: "spring", stiffness: 120, damping: 14 }}
-          style={{ filter: `drop-shadow(0 0 6px ${color})` }}
-        />
-      </svg>
+      <Board3D
+        make={({ still }) => makeMazeBoard({ color, still })}
+        state={board}
+        label={`Puzzle maze, depth ${depth} of ${total}`}
+        fallback={drawing}
+        compact={compact}
+      />
       {now && (
         <StepPanel
           now={now}
@@ -294,66 +316,84 @@ export function BridgeStage({ steps, typing, color, compact, phase, typed }: Sta
   const terms = (now?.display.terms as Pic[] | undefined) ?? [];
   const options = (now?.display.options as Pic[] | undefined) ?? [];
   const W = 36;
-  return (
-    <div className="stage">
-      <svg
-        viewBox={`0 0 ${(total + 2) * W} 120`}
-        className={compact ? "stage-board w-full max-w-xs" : "stage-board w-full"}
-        role="img"
-        aria-label={`Pattern bridge, ${depth} tiles of ${total}`}
-      >
-        <defs>
-          <linearGradient id="canyon" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" stopColor="var(--surface-2)" />
-            <stop offset="1" stopColor="#000" stopOpacity="0.6" />
-          </linearGradient>
-        </defs>
-        <rect x={W} y={70} width={total * W} height={50} fill="url(#canyon)" />
-        <rect x={0} y={60} width={W} height={60} fill="var(--surface-2)" />
-        <rect x={(total + 1) * W} y={60} width={W} height={60} fill="var(--surface-2)" />
-        <text x={(total + 1) * W + 8} y={52} fontSize={18}>
-          🏁
-        </text>
-        {Array.from({ length: depth }, (_, d) => (
+  const board: BoardState = {
+    depth,
+    total,
+    misses: [],
+    doors: 0,
+    chosen: null,
+    verdict: null,
+    falling: Boolean(fell && !fell.correct),
+  };
+  const drawing = (
+    <svg
+      viewBox={`0 0 ${(total + 2) * W} 120`}
+      className={compact ? "stage-board w-full max-w-xs" : "stage-board w-full"}
+      role="img"
+      aria-label={`Pattern bridge, ${depth} tiles of ${total}`}
+    >
+      <defs>
+        <linearGradient id="canyon" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="var(--surface-2)" />
+          <stop offset="1" stopColor="#000" stopOpacity="0.6" />
+        </linearGradient>
+      </defs>
+      <rect x={W} y={70} width={total * W} height={50} fill="url(#canyon)" />
+      <rect x={0} y={60} width={W} height={60} fill="var(--surface-2)" />
+      <rect x={(total + 1) * W} y={60} width={W} height={60} fill="var(--surface-2)" />
+      <text x={(total + 1) * W + 8} y={52} fontSize={18}>
+        🏁
+      </text>
+      {Array.from({ length: depth }, (_, d) => (
+        <motion.rect
+          // biome-ignore lint/suspicious/noArrayIndexKey: one tile per cleared step
+          key={d}
+          data-testid="tile"
+          x={W + d * W + 2}
+          y={60}
+          width={W - 4}
+          height={12}
+          rx={3}
+          fill={color}
+          initial={{ y: 20, opacity: 0 }}
+          animate={{ y: 60, opacity: 1 }}
+        />
+      ))}
+      <AnimatePresence>
+        {fell && !fell.correct && (
           <motion.rect
-            // biome-ignore lint/suspicious/noArrayIndexKey: one tile per cleared step
-            key={d}
-            data-testid="tile"
-            x={W + d * W + 2}
-            y={60}
+            key={fell.attempt}
+            data-testid="crumbled"
+            x={W + depth * W + 2}
             width={W - 4}
             height={12}
             rx={3}
-            fill={color}
-            initial={{ y: 20, opacity: 0 }}
-            animate={{ y: 60, opacity: 1 }}
+            fill="var(--danger)"
+            initial={{ y: 60, opacity: 1, rotate: 0 }}
+            animate={{ y: 120, opacity: 0, rotate: 25 }}
+            transition={{ duration: 0.9 }}
           />
-        ))}
-        <AnimatePresence>
-          {fell && !fell.correct && (
-            <motion.rect
-              key={fell.attempt}
-              data-testid="crumbled"
-              x={W + depth * W + 2}
-              width={W - 4}
-              height={12}
-              rx={3}
-              fill="var(--danger)"
-              initial={{ y: 60, opacity: 1, rotate: 0 }}
-              animate={{ y: 120, opacity: 0, rotate: 25 }}
-              transition={{ duration: 0.9 }}
-            />
-          )}
-        </AnimatePresence>
-        <motion.circle
-          r={10}
-          cy={48}
-          fill={color}
-          animate={{ cx: W / 2 + depth * W + (depth > 0 ? W / 2 : 0) }}
-          transition={{ type: "spring", stiffness: 140, damping: 12 }}
-          style={{ filter: `drop-shadow(0 0 6px ${color})` }}
-        />
-      </svg>
+        )}
+      </AnimatePresence>
+      <motion.circle
+        r={10}
+        cy={48}
+        fill={color}
+        animate={{ cx: W / 2 + depth * W + (depth > 0 ? W / 2 : 0) }}
+        transition={{ type: "spring", stiffness: 140, damping: 12 }}
+        style={{ filter: `drop-shadow(0 0 6px ${color})` }}
+      />
+    </svg>
+  );
+  return (
+    <div className="stage">
+      <Board3D
+        make={({ still }) => makeBridgeBoard({ color, still })}
+        state={board}
+        label={`Pattern bridge, ${depth} tiles of ${total}`}
+        fallback={drawing}
+        compact={compact}
+      />
       {now && (
         <StepPanel
           now={now}
