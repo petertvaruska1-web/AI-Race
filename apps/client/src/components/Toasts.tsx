@@ -2,6 +2,7 @@ import { MILESTONE_NAMES, type NewsView, type WorldView } from "@airace/protocol
 import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useRef, useState } from "react";
 import { monthName } from "../format.ts";
+import { usePlaybackStore } from "../store/playback.ts";
 import { useVotes } from "../store/votes.ts";
 import { useWindows, type WindowSpec } from "../store/windows.ts";
 import { MILESTONE_ICONS } from "../surprises/Trophies.tsx";
@@ -64,7 +65,12 @@ type Toast = {
   /** Milestones and top grades burst. */
   burst: boolean;
   opens: WindowSpec;
+  /** News of how a challenge went: it waits while the player is watching one (§10.1). */
+  spoiler?: boolean;
 };
+
+/** News topics that tell how a challenge or battle went. */
+const SPOILERS = new Set(["showcase", "ranking", "battle"]);
 
 /** A news story about the player's company as a toast; milestones burst (bad viral news doesn't). */
 function newsToast(n: NewsView): Toast {
@@ -75,6 +81,7 @@ function newsToast(n: NewsView): Toast {
     good: n.sentiment >= 0,
     burst: n.sentiment > 0,
     opens: { kind: "customers" },
+    spoiler: SPOILERS.has(n.topic),
   };
 }
 
@@ -132,6 +139,17 @@ export function Toasts({ view }: { view: WorldView }) {
   const [toasts, setToasts] = useState<Toast[]>([]);
   const ballots = useVotes((s) => s.ballots);
   const votedOn = useRef(new Set<string>());
+  // While a challenge plays back, how it went waits until it has been watched (§10.1).
+  const watching = usePlaybackStore((s) => s.watching.length > 0);
+  const watchingNow = useRef(watching);
+  watchingNow.current = watching;
+  const held = useRef<Toast[]>([]);
+  useEffect(() => {
+    if (watching || held.current.length === 0) return;
+    const later = held.current;
+    held.current = [];
+    setToasts((t) => trimSlips([...t, ...later]));
+  }, [watching]);
 
   // A friends' story battle opened to this player's vote (Stage 2).
   useEffect(() => {
@@ -197,6 +215,7 @@ export function Toasts({ view }: { view: WorldView }) {
             good: b.outcome !== "loss",
             burst: b.outcome === "win",
             opens: { kind: "battle", battleId: b.id } as WindowSpec,
+            spoiler: true,
           };
         }),
       ...earned
@@ -241,7 +260,10 @@ export function Toasts({ view }: { view: WorldView }) {
         })),
     ];
     for (const k of keys) known.add(k);
-    if (fresh.length > 0) setToasts((t) => trimSlips([...t, ...fresh]));
+    const wait = watchingNow.current ? fresh.filter((t) => t.spoiler) : [];
+    held.current.push(...wait);
+    const now = fresh.filter((t) => !wait.includes(t));
+    if (now.length > 0) setToasts((t) => trimSlips([...t, ...now]));
   }, [
     view.feed,
     view.companies,
