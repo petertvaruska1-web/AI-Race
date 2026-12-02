@@ -17,6 +17,7 @@ import { formatMoney } from "@airace/sim";
 import { useState } from "react";
 import { Module } from "../bench/Module.tsx";
 import { PushButton } from "../bench/PushButton.tsx";
+import { Picture } from "../pictures/Picture.tsx";
 import { RotarySelector } from "../bench/RotarySelector.tsx";
 import { INPUT } from "../components/Field.tsx";
 import { capitalize, dayLabel } from "../format.ts";
@@ -156,7 +157,7 @@ function DiceSetup({
   return (
     <div className="space-y-2">
       <PushButton variant="secondary" onClick={roll}>
-        🎲 Roll the dice
+        <Picture id="dice-six-faces-five" size={18} /> Roll the dice
       </PushButton>
       {rolls.map((r, k) => (
         // biome-ignore lint/suspicious/noArrayIndexKey: three fixed story slots
@@ -177,7 +178,9 @@ function DiceSetup({
             >
               {die === "word" && <option value="">no rule</option>}
               {DICE[die].map((f, j) => (
-                <option key={f.label} value={j}>{`${f.emoji} ${f.label}`}</option>
+                <option key={f.label} value={j}>
+                  {f.label}
+                </option>
               ))}
             </select>
           ))}

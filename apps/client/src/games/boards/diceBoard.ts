@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
-import { type BoardStage, type BoardState, boardKit, fitCamera } from "./board.ts";
+import { drawPicture } from "../../pictures/draw.ts";
+import { type BoardStage, type BoardState, boardKit, type DieFace, fitCamera } from "./board.ts";
 
 // Story Dice in 3D (design §10.1): three real dice, rolled for a hero, a situation and a word,
 // each landing with its face up. The faces carry their words (pictures come with C63).
@@ -8,8 +9,12 @@ import { type BoardStage, type BoardState, boardKit, fitCamera } from "./board.t
 const ROLL_S = 1.3;
 const KINDS = ["hero", "situation", "word"] as const;
 
-/** A die face: its words on enamel, where a 2D canvas is available (not in tests). */
-function faceTexture(kind: string, words: string, color: string): THREE.CanvasTexture | null {
+/**
+ * A die face: its picture engraved above its words on enamel, where a 2D canvas is available
+ * (not in tests).
+ */
+function faceTexture(kind: string, face: DieFace, color: string): THREE.CanvasTexture | null {
+  const words = face.words;
   const canvas = document.createElement("canvas");
   canvas.width = 256;
   canvas.height = 256;
@@ -21,21 +26,25 @@ function faceTexture(kind: string, words: string, color: string): THREE.CanvasTe
   ctx.lineWidth = 10;
   ctx.strokeRect(14, 14, 228, 228);
   ctx.fillStyle = "#5b6470";
-  ctx.font = "600 28px 'Barlow Semi Condensed', sans-serif";
+  ctx.font = "600 24px 'Barlow Semi Condensed', sans-serif";
   ctx.textAlign = "center";
-  ctx.fillText(kind, 128, 58);
+  ctx.fillText(kind, 128, 44);
+  // The picture, engraved: a light lower edge under the dark cut.
+  drawPicture(ctx, face.pic, 82, 54, 92, "rgba(255,255,255,0.9)");
+  drawPicture(ctx, face.pic, 82, 51, 92, "#1d232c");
   ctx.fillStyle = "#151a21";
-  ctx.font = "700 44px 'Barlow Semi Condensed', sans-serif";
+  ctx.font = "700 27px 'Barlow Semi Condensed', sans-serif";
   // Words wrap onto up to three lines.
   const lines: string[] = [];
   for (const w of words.split(" ")) {
     const lastLine = lines.at(-1);
-    if (lastLine && ctx.measureText(`${lastLine} ${w}`).width < 212) {
+    if (lastLine && ctx.measureText(`${lastLine} ${w}`).width < 220) {
       lines[lines.length - 1] = `${lastLine} ${w}`;
     } else lines.push(w);
   }
+  // Every word shows: up to three lines under the picture.
   lines.slice(0, 3).forEach((l, i) => {
-    ctx.fillText(l, 128, 146 + (i - (Math.min(lines.length, 3) - 1) / 2) * 46);
+    ctx.fillText(l, 128, 176 + i * 27);
   });
   const t = new THREE.CanvasTexture(canvas);
   t.colorSpace = THREE.SRGBColorSpace;
@@ -43,7 +52,7 @@ function faceTexture(kind: string, words: string, color: string): THREE.CanvasTe
 }
 
 export function makeDiceBoard(o: { color: string; still: boolean }): BoardStage & {
-  roll(faces: [string, string, string | null]): void;
+  roll(faces: [DieFace, DieFace, DieFace | null]): void;
 } {
   const { scene, camera, keep, dispose } = boardKit(30);
   const geo = keep(new RoundedBoxGeometry(1, 1, 1, 4, 0.14));
@@ -85,10 +94,14 @@ export function makeDiceBoard(o: { color: string; still: boolean }): BoardStage 
     [6.3, 1.7, -4.1],
   ];
 
-  function roll(faces: [string, string, string | null]): void {
-    faces.forEach((words, i) => {
+  function roll(faces: [DieFace, DieFace, DieFace | null]): void {
+    faces.forEach((face, i) => {
       textures[i]?.dispose();
-      const tex = faceTexture(KINDS[i] ?? "", words ?? "no rule", o.color);
+      const tex = faceTexture(
+        KINDS[i] ?? "",
+        face ?? { words: "no rule", pic: "dice-six-faces-five" },
+        o.color,
+      );
       textures[i] = tex;
       const top = tops[i] as THREE.MeshPhysicalMaterial;
       top.map = tex;

@@ -1,4 +1,6 @@
 import { STORY_HEROES, STORY_SITUATIONS, STORY_WORDS } from "@airace/protocol";
+import { Picture } from "../pictures/Picture.tsx";
+import type { PictureId } from "../pictures/set.generated.ts";
 
 // How the games draw their content: pattern terms as discs, animals and tiles; Story Dice
 // faces as pictures. The words the AI chose are always shown too (R1: nothing is hidden).
@@ -18,77 +20,95 @@ export const COLOR_HEX: Record<string, string> = {
   gold: "#d4a017",
 };
 
-export const ANIMAL_EMOJI: Record<string, string> = {
-  cat: "🐱",
-  dog: "🐶",
-  cow: "🐮",
-  pig: "🐷",
-  hen: "🐔",
-  fox: "🦊",
-  frog: "🐸",
-  duck: "🦆",
-  bear: "🐻",
-  lion: "🦁",
-  fish: "🐟",
-  bird: "🐦",
+/** The pattern puzzles' animals as pictures of the set. */
+export const ANIMAL_PICTURES: Record<string, PictureId> = {
+  cat: "cat",
+  dog: "sitting-dog",
+  cow: "cow",
+  pig: "pig",
+  hen: "chicken",
+  fox: "fox-head",
+  frog: "frog",
+  duck: "duck",
+  bear: "bear-head",
+  lion: "lion",
+  fish: "tropical-fish",
+  bird: "hummingbird",
 };
 
-const HERO_EMOJI = [
-  "🦊",
-  "🤖",
-  "🧓",
-  "🐉",
-  "🐶",
-  "🐭",
-  "🐻",
-  "🎨",
-  "🫖",
-  "👧",
-  "🐐",
-  "⛵",
-  "🐌",
-  "🐝",
-  "👻",
-  "🐦",
-  "👦",
-  "🌙",
-  "🐳",
-  "🧙",
+const HERO_PICTURES: PictureId[] = [
+  "fox-head",
+  "vintage-robot",
+  "lighthouse",
+  "dragon-head",
+  "sitting-dog",
+  "mouse",
+  "bear-head",
+  "palette",
+  "teapot",
+  "magnifying-glass",
+  "goat",
+  "paper-boat",
+  "snail",
+  "bee",
+  "floating-ghost",
+  "raven",
+  "person",
+  "moon",
+  "sperm-whale",
+  "wizard-face",
 ];
-const SITUATION_EMOJI = [
-  "🧭",
-  "🚪",
-  "🌊",
-  "🌧️",
-  "🤝",
-  "🎶",
-  "🏁",
-  "🗺️",
-  "🚆",
-  "🏠",
-  "🎵",
-  "❄️",
-  "⭐",
-  "🌱",
-  "🎩",
-  "🏙️",
-  "🤫",
-  "🎂",
-  "🌈",
-  "😴",
+const SITUATION_PICTURES: PictureId[] = [
+  "compass",
+  "hobbit-door",
+  "big-wave",
+  "umbrella",
+  "three-friends",
+  "whistle",
+  "podium-winner",
+  "treasure-map",
+  "steam-locomotive",
+  "house",
+  "musical-notes",
+  "snowflake-2",
+  "falling-star",
+  "beanstalk",
+  "top-hat",
+  "modern-city",
+  "silence",
+  "cake-slice",
+  "rainbow-star",
+  "night-sleep",
 ];
-const WORD_EMOJI = ["🔑", "🗺️", "🎩", "🍰", "⭐", "⛵", "🎵", "🚪", "🌳", "🌙", "🔔", "💍"];
+const WORD_PICTURES: PictureId[] = [
+  "key",
+  "treasure-map",
+  "top-hat",
+  "cake-slice",
+  "flat-star",
+  "sailboat",
+  "love-song",
+  "door",
+  "pine-tree",
+  "moon",
+  "ringing-bell",
+  "diamond-ring",
+];
 
+/** Story Dice faces: each its words and its picture. */
 export const DICE = {
-  hero: STORY_HEROES.map((label, i) => ({ label, emoji: HERO_EMOJI[i] ?? "🎲" })),
-  situation: STORY_SITUATIONS.map((label, i) => ({ label, emoji: SITUATION_EMOJI[i] ?? "🎲" })),
-  word: STORY_WORDS.map((label, i) => ({ label, emoji: WORD_EMOJI[i] ?? "🎲" })),
+  hero: STORY_HEROES.map((label, i) => ({ label, pic: HERO_PICTURES[i] ?? "dice-six-faces-five" })),
+  situation: STORY_SITUATIONS.map((label, i) => ({
+    label,
+    pic: SITUATION_PICTURES[i] ?? "dice-six-faces-five",
+  })),
+  word: STORY_WORDS.map((label, i) => ({ label, pic: WORD_PICTURES[i] ?? "dice-six-faces-five" })),
 };
 
 export type Pic = { kind: "color" | "animal" | "number" | "letter"; value: string };
 
 /** One pattern term as a picture: a colored disc, an animal, or a number or letter tile. */
-export function Picture({ p, size = 44 }: { p: Pic; size?: number }) {
+export function PatternTerm({ p, size = 44 }: { p: Pic; size?: number }) {
   if (p.kind === "color") {
     return (
       <span
@@ -102,9 +122,12 @@ export function Picture({ p, size = 44 }: { p: Pic; size?: number }) {
   }
   if (p.kind === "animal") {
     return (
-      <span role="img" aria-label={p.value} title={p.value} style={{ fontSize: size * 0.8 }}>
-        {ANIMAL_EMOJI[p.value] ?? "❓"}
-      </span>
+      <Picture
+        id={ANIMAL_PICTURES[p.value] ?? "help"}
+        label={p.value}
+        size={size * 0.9}
+        tone="lit"
+      />
     );
   }
   return (

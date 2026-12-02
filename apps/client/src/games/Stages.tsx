@@ -6,6 +6,8 @@ import {
   STORY_MAX_POINTS,
 } from "@airace/protocol";
 import { AnimatePresence, motion } from "motion/react";
+import { Picture } from "../pictures/Picture.tsx";
+import type { PictureId } from "../pictures/set.generated.ts";
 import { Board3D } from "./boards/Board3D.tsx";
 import type { BoardState, CardLook, LampLook } from "./boards/board.ts";
 import { makeBridgeBoard } from "./boards/bridgeBoard.ts";
@@ -14,7 +16,7 @@ import { makeMazeBoard } from "./boards/mazeBoard.ts";
 import { makeQuizBoard } from "./boards/quizBoard.ts";
 import { makeSimonBoard } from "./boards/simonBoard.ts";
 import { answerText, type Phase } from "./director.ts";
-import { DICE, type Pic, Picture } from "./pictures.tsx";
+import { DICE, PatternTerm, type Pic } from "./pictures.tsx";
 
 // The game stages (playtest pack §4.2): each draws the steps the worker streamed, with the
 // AI's own choice or words (R1). A stage never decides anything: it only shows what happened.
@@ -410,7 +412,7 @@ export function BridgeStage({ steps, typing, color, compact, phase, typed }: Sta
           <div className="stage-pattern">
             {terms.map((t, i) => (
               // biome-ignore lint/suspicious/noArrayIndexKey: pattern terms repeat
-              <Picture key={i} p={t} />
+              <PatternTerm key={i} p={t} />
             ))}
             <span className="text-2xl text-muted">?</span>
           </div>
@@ -421,7 +423,7 @@ export function BridgeStage({ steps, typing, color, compact, phase, typed }: Sta
                   key={`${o.value}-${now.options?.[i]}`}
                   className={`stage-option stage-option--pic ${optionState(now, i, phase)}`}
                 >
-                  <Picture p={o} size={36} />
+                  <PatternTerm p={o} size={36} />
                 </span>
               ))}
             </div>
@@ -547,7 +549,7 @@ export function QuizStage({ steps, typing, color, compact, phase, typed }: Stage
 
 // -- Story Dice -------------------------------------------------------------------------------
 
-function Die({ emoji, label, rolling }: { emoji: string; label: string; rolling: boolean }) {
+function Die({ pic, label, rolling }: { pic: PictureId; label: string; rolling: boolean }) {
   return (
     <motion.div
       className="stage-die"
@@ -555,7 +557,7 @@ function Die({ emoji, label, rolling }: { emoji: string; label: string; rolling:
       animate={{ rotate: 0, scale: 1 }}
       transition={{ type: "spring", stiffness: 160, damping: 12 }}
     >
-      <span className="text-3xl">{emoji}</span>
+      <Picture id={pic} size={34} tone="lit" />
       <span className="mt-1 text-[11px] leading-tight text-muted">{label}</span>
     </motion.div>
   );
@@ -580,12 +582,12 @@ export function StoryDiceStage({ steps, typing, color, compact, phase, typed }: 
         const audience = judged ? (s.audience ?? 0) : 0;
         const row = (
           <div className="stage-dice">
-            {hero && <Die emoji={hero.emoji} label={hero.label} rolling={current} />}
-            {situation && <Die emoji={situation.emoji} label={situation.label} rolling={current} />}
+            {hero && <Die pic={hero.pic} label={hero.label} rolling={current} />}
+            {situation && <Die pic={situation.pic} label={situation.label} rolling={current} />}
             {word ? (
-              <Die emoji={word.emoji} label={`use "${word.label}"`} rolling={current} />
+              <Die pic={word.pic} label={`use "${word.label}"`} rolling={current} />
             ) : (
-              <Die emoji="🎲" label="no rule" rolling={false} />
+              <Die pic="dice-six-faces-five" label="no rule" rolling={false} />
             )}
           </div>
         );
@@ -603,9 +605,9 @@ export function StoryDiceStage({ steps, typing, color, compact, phase, typed }: 
                   verdict: null,
                   falling: false,
                   faces: [
-                    hero?.label ?? "",
-                    situation?.label ?? "",
-                    word ? `use "${word.label}"` : null,
+                    { words: hero?.label ?? "", pic: hero?.pic ?? "help" },
+                    { words: situation?.label ?? "", pic: situation?.pic ?? "help" },
+                    word ? { words: `use "${word.label}"`, pic: word.pic } : null,
                   ],
                   roll: s.attempt,
                 }}

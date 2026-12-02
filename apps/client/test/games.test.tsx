@@ -2,6 +2,7 @@ import type { MinigameStep } from "@airace/protocol";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it } from "vitest";
+import { ANIMAL_PICTURES, DICE } from "../src/games/pictures.tsx";
 import {
   BridgeStage,
   MazeStage,
@@ -9,6 +10,7 @@ import {
   SimonStage,
   StoryDiceStage,
 } from "../src/games/Stages.tsx";
+import { PICTURES } from "../src/pictures/set.generated.ts";
 import { Playground } from "../src/screens/Playground.tsx";
 import { usePlayground } from "../src/store/playground.ts";
 import { useSession } from "../src/store/session.ts";
@@ -180,6 +182,31 @@ describe("Playground games", () => {
   });
 });
 
+describe("the games' pictures (C63)", () => {
+  it("every Story Dice face and every pattern animal has a picture of the set", () => {
+    for (const face of [...DICE.hero, ...DICE.situation, ...DICE.word]) {
+      expect(face.pic in PICTURES).toBe(true);
+    }
+    for (const animal of [
+      "cat",
+      "dog",
+      "cow",
+      "pig",
+      "hen",
+      "fox",
+      "frog",
+      "duck",
+      "bear",
+      "lion",
+      "fish",
+      "bird",
+    ]) {
+      expect(ANIMAL_PICTURES[animal]).toBeTruthy();
+      expect((ANIMAL_PICTURES[animal] as string) in PICTURES).toBe(true);
+    }
+  });
+});
+
 describe("the stages", () => {
   const color = "#4f8cff";
 
@@ -218,6 +245,29 @@ describe("the stages", () => {
     expect(screen.getAllByRole("img", { name: "red" }).length).toBeGreaterThan(0);
   });
 
+  it("Pattern Bridge: animals are pictures named by the animal", () => {
+    const cat = { kind: "animal", value: "cat" };
+    render(
+      <BridgeStage
+        steps={[
+          step({
+            attempt: 0,
+            display: {
+              kind: "bridge",
+              terms: [cat, cat],
+              options: [cat, { kind: "animal", value: "dog" }],
+            },
+          }),
+        ]}
+        typing={{}}
+        color={color}
+      />,
+    );
+    const cats = screen.getAllByRole("img", { name: "cat" });
+    expect(cats.length).toBeGreaterThan(0);
+    expect(cats[0]?.tagName.toLowerCase()).toBe("svg");
+  });
+
   it("Quiz Show: struck answers, the ladder climbed", () => {
     const q = step({
       attempt: 0,
@@ -249,8 +299,10 @@ describe("the stages", () => {
       audience: 0.5,
       ruleMet: true,
     });
-    render(<StoryDiceStage steps={[s]} typing={{}} color={color} />);
+    const { container } = render(<StoryDiceStage steps={[s]} typing={{}} color={color} />);
     expect(screen.getByText("The fox found a key.")).toBeTruthy();
+    // The dice show pictures beside their words, never emoji.
+    expect(container.querySelectorAll(".stage-die svg.picture").length).toBeGreaterThan(0);
     expect(screen.getByTestId("rule").textContent).toBe('used "key" ✓');
     expect(screen.getByText("8 of 39 audience points")).toBeTruthy();
   });

@@ -8,6 +8,9 @@ import { makeQuizBoard } from "../src/games/boards/quizBoard.ts";
 import { makeSimonBoard } from "../src/games/boards/simonBoard.ts";
 
 const color = "#4f8cff";
+const fox = { words: "a fox", pic: "fox-head" as const };
+const lost = { words: "who loses the way home", pic: "compass" as const };
+const key = { words: 'use "key"', pic: "key" as const };
 const state = (over: Partial<BoardState> = {}): BoardState => ({
   depth: 0,
   total: 10,
@@ -130,7 +133,7 @@ describe("challenge boards in 3D (§10.1)", () => {
 
   it("Story Dice: three dice, rolled to their faces", () => {
     const stage = makeDiceBoard({ color, still: false });
-    stage.show(state({ faces: ["a fox", "lost", "key"], roll: 0 }));
+    stage.show(state({ faces: [fox, lost, key], roll: 0 }));
     expect(named(stage, "die-").filter((o) => /^die-\d$/.test(o.name))).toHaveLength(3);
     expect(stage.update(0, 0.016)).toBe(true);
     settle(stage);
@@ -138,16 +141,16 @@ describe("challenge boards in 3D (§10.1)", () => {
     const die = one(stage, "die-0");
     expect(die.rotation.x).toBeCloseTo(0, 3);
     expect(die.rotation.z).toBeCloseTo(0, 3);
-    stage.show(state({ faces: ["a fox", "lost", "key"], roll: 0 }));
+    stage.show(state({ faces: [fox, lost, key], roll: 0 }));
     expect(stage.update(11, 0.016)).toBe(false);
-    stage.show(state({ faces: ["a robot", "at sea", null], roll: 1 }));
+    stage.show(state({ faces: [fox, lost, null], roll: 1 }));
     expect(stage.update(12, 0.016)).toBe(true);
     stage.dispose();
   });
 
   it("Story Dice: a still board lands at once", () => {
     const stage = makeDiceBoard({ color, still: true });
-    stage.show(state({ faces: ["a fox", "lost", null], roll: 0 }));
+    stage.show(state({ faces: [fox, lost, null], roll: 0 }));
     expect(stage.update(0, 0.016)).toBe(false);
     stage.dispose();
   });

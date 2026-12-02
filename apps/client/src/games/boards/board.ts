@@ -1,9 +1,13 @@
 import * as THREE from "three";
+import type { PictureId } from "../../pictures/set.generated.ts";
 import type { Stage3D } from "../../three/engine.ts";
 import { glowing } from "../../three/materials.ts";
 
 // What every challenge board shares (design §10.1): its lights and camera, the AI's travelling
 // core, and the state a stage hands it. A board only draws what the stage says happened (R1).
+
+/** A Story Dice face: its words and its picture. */
+export type DieFace = { words: string; pic: PictureId };
 
 export type LampLook = "off" | "chosen" | "right" | "wrong" | "struck";
 export type CardLook = "down" | "up" | "green" | "red";
@@ -25,7 +29,7 @@ export type BoardState = {
   lamps?: LampLook[];
   cards?: CardLook[];
   /** Story Dice: the hero, situation and word faces (null: no rule). */
-  faces?: [string, string, string | null];
+  faces?: [DieFace, DieFace, DieFace | null];
   /** Story Dice: which roll this is; a new one rolls the dice again. */
   roll?: number;
 };
