@@ -9,6 +9,7 @@ import { PushButton } from "../bench/PushButton.tsx";
 import { ToggleSwitch } from "../bench/ToggleSwitch.tsx";
 import { FAIR_NOTICE } from "../fair.ts";
 import { api, type Me, type WorldSummary } from "../net/api.ts";
+import { PICTURE_CREDIT } from "../pictures/set.generated.ts";
 import { go } from "../route.ts";
 
 /** How long the ID badge takes to print and slide out of the slot (C62). */
@@ -102,6 +103,13 @@ export function Welcome({
             )}
           </div>
         </Module>
+        <p className="welcome__credit">
+          {"Pictures by "}
+          <a href={PICTURE_CREDIT.url} target="_blank" rel="noreferrer">
+            {PICTURE_CREDIT.set}
+          </a>
+          {` (${PICTURE_CREDIT.authors}), ${PICTURE_CREDIT.license}.`}
+        </p>
       </div>
     </main>
   );

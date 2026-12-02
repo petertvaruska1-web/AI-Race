@@ -4299,6 +4299,30 @@
     font-size: 12.5px;
     font-weight: 600;
   }
+  /* Pictures of the game's set (design §8.5): flat marks, lit on displays, engraved on metal. */
+  .picture {
+    display: inline-block;
+    flex: none;
+    vertical-align: -0.15em;
+    fill: currentColor;
+  }
+  .picture--lit {
+    filter: drop-shadow(0 0 4px currentColor);
+  }
+  .picture--engraved {
+    color: rgb(var(--engrave) / 0.85);
+    filter: drop-shadow(0 1px 0 rgb(255 255 255 / 0.18)) drop-shadow(0 -1px 0 rgb(0 0 0 / 0.55));
+  }
+  .welcome__credit {
+    margin: 14px 0 0;
+    font-size: 12px;
+    color: var(--ink-2);
+  }
+  .welcome__credit a {
+    color: inherit;
+    text-decoration: underline;
+  }
+
   /* A battle (design §10): both AIs' replies side by side in a display per round. */
   .battle-keys {
     display: flex;

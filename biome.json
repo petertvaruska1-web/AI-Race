@@ -6,7 +6,16 @@
     "useIgnoreFile": true
   },
   "files": {
-    "includes": ["**", "!ml", "!data", "!docs", "!.claude", "!**/*.md", "!**/drizzle"]
+    "includes": [
+      "**",
+      "!ml",
+      "!data",
+      "!docs",
+      "!.claude",
+      "!**/*.md",
+      "!**/drizzle",
+      "!**/*.generated.ts"
+    ]
   },
   "formatter": {
     "enabled": true,
