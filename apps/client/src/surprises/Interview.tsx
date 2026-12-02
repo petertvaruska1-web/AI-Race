@@ -276,7 +276,7 @@ export function InterviewMode({ view }: { view: WorldView }) {
                 {m.role === "user" ? "You" : product.name}
               </span>
               <p
-                className={`player-text max-w-[80%] rounded-2xl px-4 py-2 text-sm ${m.role === "user" ? "bg-brand text-on-brand" : "border border-border bg-surface-2"}`}
+                className={`player-text max-w-[80%] text-sm ${m.role === "user" ? "inset inset--lit" : "display"}`}
               >
                 {m.text}
               </p>

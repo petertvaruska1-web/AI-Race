@@ -101,9 +101,9 @@ export function CardsChip({ view }: { view: WorldView }) {
       aria-label={label}
       title={label}
       onClick={(e) => open({ kind: "cards" }, e.currentTarget)}
-      className={`push push--quiet push--small max-w-[200px] shrink truncate ${mine ? "" : "text-brand"}`}
+      className={`push push--quiet push--small max-w-[200px] shrink ${mine ? "" : "text-brand"}`}
     >
-      {label}
+      <span className="truncate">{label}</span>
     </button>
   );
 }
@@ -156,10 +156,7 @@ export function CardsPanel({ view }: { view: WorldView }) {
               color={lamp}
               label={`${c.playerName}'s graphics card`}
             />
-            <span
-              aria-hidden
-              className={`inline-block h-2 w-2 rounded-full ${c.online ? "bg-good" : "bg-border"}`}
-            />
+            <span aria-hidden className="lamp" data-state={c.online ? "ready" : "off"} />
             <span className="player-text font-semibold">{c.playerName}</span>
             <span className="text-sm text-muted">
               {c.online

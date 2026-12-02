@@ -59,7 +59,9 @@ describe("your computer", () => {
   it("names the card in the chip when it is online", () => {
     cardsAre([card({})], { maxBrain: "medium", tokensPerSecond: 450_000 });
     render(<TopBar view={viewOf(runningWorld("balance-v2"))} />);
-    expect(screen.getByRole("button", { name: "Your computer: RTX 3050 · online" })).toBeTruthy();
+    const chip = screen.getByRole("button", { name: "Your computer: RTX 3050 · online" });
+    // A long name ends in "…" rather than losing both ends: the words sit in a truncating span.
+    expect(chip.querySelector(".truncate")?.textContent).toBe("Your computer: RTX 3050 · online");
   });
 
   it("disables brains too big for the card and estimates real minutes", () => {

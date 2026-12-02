@@ -22,6 +22,24 @@ describe("day chart", () => {
     expect(new Set(labels).size).toBe(labels.length);
   });
 
+  it("puts each axis number at its own height (a peak of 2 customers: 0, 1, 2 at 0, 1, 2)", () => {
+    const small = [
+      {
+        id: "a",
+        label: "Students",
+        color: "#4f8cff",
+        values: days.map((d) => (d % 3 === 0 ? 2 : 1)),
+      },
+    ];
+    const { container } = render(
+      <DayChart label="Customers by day" days={days} series={small} format={formatCount} />,
+    );
+    const ticks = [...container.querySelectorAll("[data-y-tick]")];
+    expect(ticks.length).toBeGreaterThan(1);
+    for (const t of ticks)
+      expect(Number(t.textContent)).toBe(Number(t.getAttribute("data-y-tick")));
+  });
+
   it("shows every day, or only the last 30 or 90", async () => {
     render(<DayChart label="Customers by day" days={days} series={series} format={formatCount} />);
     const chart = screen.getByRole("img", { name: "Customers by day" });

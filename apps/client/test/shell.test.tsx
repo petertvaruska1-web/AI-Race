@@ -276,7 +276,7 @@ describe("station frame", () => {
     render(shell(viewOf(runningWorld()), "company"));
     const chip = screen.getByRole("button", { name: "Connect your computer" });
     expect(chip.getAttribute("title")).toBe("Connect your computer");
-    expect(chip.className).toContain("truncate");
+    expect(chip.querySelector(".truncate")?.textContent).toBe("Connect your computer");
   });
 
   it("switches lighter graphics from the station column", async () => {

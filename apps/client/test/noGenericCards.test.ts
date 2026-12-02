@@ -3,11 +3,14 @@ import { join, relative } from "node:path";
 import { describe, expect, it } from "vitest";
 
 const SRC = join(__dirname, "../src");
-/** A class string that rounds and borders a box: the generic card kit (design §2). */
+/**
+ * A rounded, bordered box on one line: the generic card kit (design §2). The whole line is read,
+ * so a class string with quotes inside (a ternary) is caught too.
+ */
 const CARD =
-  /rounded-(xl|2xl|lg|full)\b[^"`]*\bborder\b|\bborder\b[^"`]*rounded-(xl|2xl|lg|full)\b/;
+  /rounded-(xl|2xl|lg|full)\b.*\bborder(-border)?\b|\bborder(-border)?\b.*rounded-(xl|2xl|lg|full)\b/;
 /** Tracked-out capitals as a label (§2: capitals only as engraving on a module and its keys). */
-const CAPS = /\buppercase\b[^"`]*\btracking-|\btracking-[^"`]*\buppercase\b/;
+const CAPS = /\buppercase\b.*\btracking-|\btracking-.*\buppercase\b/;
 
 function files(dir: string): string[] {
   return readdirSync(dir).flatMap((name) => {

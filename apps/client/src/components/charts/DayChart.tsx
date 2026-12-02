@@ -27,11 +27,11 @@ function useWidth(box: RefObject<HTMLElement | null>, fallback: number): number 
 }
 
 /** Round steps for an axis: 1, 2 or 5 times a power of ten. */
-function ticks(lo: number, hi: number, count: number): number[] {
+function ticks(lo: number, hi: number, count: number, least = 0): number[] {
   const raw = (hi - lo) / count;
   const mag = 10 ** Math.floor(Math.log10(raw));
   const norm = raw / mag;
-  const step = (norm < 1.5 ? 1 : norm < 3 ? 2 : norm < 7 ? 5 : 10) * mag;
+  const step = Math.max(least, (norm < 1.5 ? 1 : norm < 3 ? 2 : norm < 7 ? 5 : 10) * mag);
   const out: number[] = [];
   for (let v = Math.ceil(lo / step) * step; v <= hi + step * 1e-9; v += step) out.push(v);
   return out;
@@ -93,10 +93,11 @@ export function DayChart({
         return `L${x(i)},${y(below?.[i] ?? lo)}`;
       })
       .join("")}Z`;
-  // One line per number the axis can show: a chart of tiny values never repeats "0" or "1".
-  const yTicks = ticks(lo, hi, 4).filter(
-    (v, i, all) => all.findIndex((w) => axis(w) === axis(v)) === i,
-  );
+  // Steps finer than the axis can write (a chart of tiny counts) would repeat "0" or "1" at
+  // the wrong heights: then the axis steps by whole numbers.
+  const fine = ticks(lo, hi, 4);
+  const repeats = new Set(fine.map(axis)).size < fine.length;
+  const yTicks = repeats ? ticks(lo, hi, 4, 1) : fine;
   const xEvery = Math.max(1, Math.ceil(n / Math.max(2, Math.floor(plotW / 90))));
 
   function onMove(e: React.PointerEvent<SVGRectElement>) {
@@ -140,7 +141,7 @@ export function DayChart({
                 y={y(v) + 4}
                 textAnchor="end"
                 className="fill-[var(--muted)] text-[11px]"
-                data-y-tick
+                data-y-tick={v}
               >
                 {axis(v)}
               </text>
