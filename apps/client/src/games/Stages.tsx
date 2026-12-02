@@ -7,11 +7,12 @@ import {
 } from "@airace/protocol";
 import { AnimatePresence, motion } from "motion/react";
 import { Board3D } from "./boards/Board3D.tsx";
-import type { BoardState, LampLook } from "./boards/board.ts";
+import type { BoardState, CardLook, LampLook } from "./boards/board.ts";
 import { makeBridgeBoard } from "./boards/bridgeBoard.ts";
 import { makeDiceBoard } from "./boards/diceBoard.ts";
 import { makeMazeBoard } from "./boards/mazeBoard.ts";
 import { makeQuizBoard } from "./boards/quizBoard.ts";
+import { makeSimonBoard } from "./boards/simonBoard.ts";
 import { answerText, type Phase } from "./director.ts";
 import { DICE, type Pic, Picture } from "./pictures.tsx";
 
@@ -646,46 +647,86 @@ export function StoryDiceStage({ steps, typing, color, compact, phase, typed }: 
 
 // -- Simon Says -------------------------------------------------------------------------------
 
-export function SimonStage({ steps, typing, compact, phase, typed }: StageProps) {
+export function SimonStage({ steps, typing, color, compact, phase, typed }: StageProps) {
   const now = last(steps);
+  // Each command's card: face up as it is read, lit by its verdict.
+  const cards: CardLook[] = steps.map((s) => {
+    const judged = reached(s === now ? phase : undefined, "verdict");
+    return judged ? (s.correct ? "green" : "red") : "up";
+  });
+  const right = cards.filter((c) => c === "green").length;
   return (
-    <ol className="stage stage--simon">
-      <AnimatePresence initial={false}>
-        {[...steps].reverse().map((s) => {
-          const at = s === now ? phase : undefined;
-          const judged = reached(at, "verdict");
-          return (
-            <motion.li
-              key={s.attempt}
-              data-testid={judged ? (s.correct ? "card-green" : "card-red") : "card-open"}
-              initial={{ rotateX: 90, opacity: 0 }}
-              animate={{ rotateX: 0, opacity: 1 }}
-              className={`display stage-card ${judged ? (s.correct ? "stage-card--green" : "stage-card--red") : ""}`}
-            >
-              <p className="stage-topic">
-                {`Simon says: ${CHECK_WORDS[String(s.display.check)] ?? "Follow the instruction"}`}
-              </p>
-              <p className="stage-question player-text">
-                {String(s.display.instruction ?? s.prompt)}
-              </p>
-              {!compact && (
-                <Answer step={s} typing={typing} typed={s === now ? typed : undefined} phase={at} />
-              )}
-              {judged && (
-                <p className={`stage-verdict ${s.correct ? "text-good" : "text-danger"}`}>
-                  <span
-                    className="lamp"
-                    data-state={s.correct ? "ready" : "problem"}
-                    aria-hidden="true"
-                  />
-                  {s.correct ? "Done right" : "Not quite"}
+    <div className="stage">
+      <Board3D
+        make={({ still }) => makeSimonBoard({ color, still })}
+        state={{
+          depth: right,
+          total: steps.length,
+          misses: [],
+          doors: 0,
+          chosen: null,
+          verdict: null,
+          falling: false,
+          cards,
+        }}
+        label={`Simon Says: ${right} of ${steps.length} commands done right`}
+        fallback={
+          <p className="stage-lamps">
+            {cards.map((c, i) => (
+              <span
+                // biome-ignore lint/suspicious/noArrayIndexKey: one lamp per command, in order
+                key={i}
+                className="lamp"
+                data-state={c === "green" ? "ready" : c === "red" ? "problem" : "wait"}
+              />
+            ))}
+          </p>
+        }
+        compact
+      />
+      <ol className="stage stage--simon">
+        <AnimatePresence initial={false}>
+          {[...steps].reverse().map((s) => {
+            const at = s === now ? phase : undefined;
+            const judged = reached(at, "verdict");
+            return (
+              <motion.li
+                key={s.attempt}
+                data-testid={judged ? (s.correct ? "card-green" : "card-red") : "card-open"}
+                initial={{ rotateX: 90, opacity: 0 }}
+                animate={{ rotateX: 0, opacity: 1 }}
+                className={`display stage-card ${judged ? (s.correct ? "stage-card--green" : "stage-card--red") : ""}`}
+              >
+                <p className="stage-topic">
+                  {`Simon says: ${CHECK_WORDS[String(s.display.check)] ?? "Follow the instruction"}`}
                 </p>
-              )}
-            </motion.li>
-          );
-        })}
-      </AnimatePresence>
-    </ol>
+                <p className="stage-question player-text">
+                  {String(s.display.instruction ?? s.prompt)}
+                </p>
+                {!compact && (
+                  <Answer
+                    step={s}
+                    typing={typing}
+                    typed={s === now ? typed : undefined}
+                    phase={at}
+                  />
+                )}
+                {judged && (
+                  <p className={`stage-verdict ${s.correct ? "text-good" : "text-danger"}`}>
+                    <span
+                      className="lamp"
+                      data-state={s.correct ? "ready" : "problem"}
+                      aria-hidden="true"
+                    />
+                    {s.correct ? "Done right" : "Not quite"}
+                  </p>
+                )}
+              </motion.li>
+            );
+          })}
+        </AnimatePresence>
+      </ol>
+    </div>
   );
 }
 

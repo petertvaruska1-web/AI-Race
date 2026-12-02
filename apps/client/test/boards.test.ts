@@ -5,6 +5,7 @@ import { makeBridgeBoard } from "../src/games/boards/bridgeBoard.ts";
 import { makeDiceBoard } from "../src/games/boards/diceBoard.ts";
 import { makeMazeBoard } from "../src/games/boards/mazeBoard.ts";
 import { makeQuizBoard } from "../src/games/boards/quizBoard.ts";
+import { makeSimonBoard } from "../src/games/boards/simonBoard.ts";
 
 const color = "#4f8cff";
 const state = (over: Partial<BoardState> = {}): BoardState => ({
@@ -151,8 +152,42 @@ describe("challenge boards in 3D (§10.1)", () => {
     stage.dispose();
   });
 
+  it("Simon Says: cards flip up and light by their verdict", () => {
+    const stage = makeSimonBoard({ color, still: false });
+    stage.show(state({ cards: ["green", "red", "up"] }));
+    expect(
+      named(stage, "card-").filter((o) => o.visible && /^card-\d+$/.test(o.name)),
+    ).toHaveLength(3);
+    const light = (i: number) =>
+      ((one(stage, `card-${i}-light`) as THREE.Mesh).material as THREE.Material).name;
+    expect(light(0)).toBe("card-green");
+    expect(light(1)).toBe("card-red");
+    expect(light(2)).toBe("card-off");
+    expect(stage.update(0, 0.016)).toBe(true);
+    settle(stage);
+    expect(one(stage, "card-2").rotation.y).toBeCloseTo(0, 2);
+    stage.show(state({ cards: ["green", "red", "up", "down"] }));
+    settle(stage);
+    expect(Math.abs(one(stage, "card-3").rotation.y)).toBeCloseTo(Math.PI, 2);
+    stage.dispose();
+  });
+
+  it("Simon Says: a still board flips at once", () => {
+    const stage = makeSimonBoard({ color, still: true });
+    stage.show(state({ cards: ["up"] }));
+    expect(stage.update(0, 0.016)).toBe(false);
+    expect(one(stage, "card-0").rotation.y).toBeCloseTo(0, 5);
+    stage.dispose();
+  });
+
   it("frees the boards", () => {
-    for (const make of [makeMazeBoard, makeBridgeBoard, makeQuizBoard, makeDiceBoard]) {
+    for (const make of [
+      makeMazeBoard,
+      makeBridgeBoard,
+      makeQuizBoard,
+      makeDiceBoard,
+      makeSimonBoard,
+    ]) {
       const stage = make({ color, still: false });
       stage.show(state({ depth: 3, doors: 2, misses: [1] }));
       const spies: ReturnType<typeof vi.spyOn>[] = [];
