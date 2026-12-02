@@ -46,6 +46,7 @@ export function GroupWindow({ entry, view, group: g }: WindowProps & { group: Gr
         <div>
           <Readout
             label="Of those willing"
+            className="readout--fit"
             value={willing > 0 ? `${((100 * customers) / willing).toFixed(2)}%` : "0%"}
           />
           <p className="mt-1 text-sm text-muted">of {aboutPeople(willing)} who would use an AI</p>

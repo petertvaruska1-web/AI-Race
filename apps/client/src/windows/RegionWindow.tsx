@@ -46,6 +46,7 @@ export function RegionWindow({ entry, view, region }: WindowProps & { region: Re
         />
         <Readout
           label="Of those willing"
+          className="readout--fit"
           value={willing > 0 ? `${((100 * customers) / willing).toFixed(2)}%` : "0%"}
         />
         <Stat

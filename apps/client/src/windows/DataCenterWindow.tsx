@@ -77,7 +77,7 @@ export function DataCenterWindow({ entry, view }: WindowProps) {
           ))}
         </select>
       </label>
-      <Readout label="It costs" value={formatMoney(dc.cost)} className="mt-5" />
+      <Readout label="It costs" value={formatMoney(dc.cost)} className="readout--fit mt-5" />
       <dl className="mt-4 grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-sm">
         {facts.map(([k, v]) => (
           <div key={k} className="contents">

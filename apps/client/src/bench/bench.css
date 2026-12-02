@@ -156,6 +156,9 @@
     flex-direction: column;
     gap: 5px;
   }
+  .readout--fit {
+    align-items: flex-start;
+  }
   .readout__display {
     padding: 7px 10px;
   }

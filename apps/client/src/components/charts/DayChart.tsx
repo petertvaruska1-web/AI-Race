@@ -93,7 +93,10 @@ export function DayChart({
         return `L${x(i)},${y(below?.[i] ?? lo)}`;
       })
       .join("")}Z`;
-  const yTicks = ticks(lo, hi, 4);
+  // One line per number the axis can show: a chart of tiny values never repeats "0" or "1".
+  const yTicks = ticks(lo, hi, 4).filter(
+    (v, i, all) => all.findIndex((w) => axis(w) === axis(v)) === i,
+  );
   const xEvery = Math.max(1, Math.ceil(n / Math.max(2, Math.floor(plotW / 90))));
 
   function onMove(e: React.PointerEvent<SVGRectElement>) {
@@ -137,6 +140,7 @@ export function DayChart({
                 y={y(v) + 4}
                 textAnchor="end"
                 className="fill-[var(--muted)] text-[11px]"
+                data-y-tick
               >
                 {axis(v)}
               </text>

@@ -12,6 +12,16 @@ const series = [
 ];
 
 describe("day chart", () => {
+  it("never repeats an axis number (a chart of zeros reads 0 and 1, not 0, 0, 0, 1, 1)", () => {
+    const flat = [{ id: "a", label: "Students", color: "#4f8cff", values: days.map(() => 0) }];
+    const { container } = render(
+      <DayChart label="Customers by day" days={days} series={flat} format={formatCount} />,
+    );
+    const labels = [...container.querySelectorAll("[data-y-tick]")].map((t) => t.textContent);
+    expect(labels.length).toBeGreaterThan(0);
+    expect(new Set(labels).size).toBe(labels.length);
+  });
+
   it("shows every day, or only the last 30 or 90", async () => {
     render(<DayChart label="Customers by day" days={days} series={series} format={formatCount} />);
     const chart = screen.getByRole("img", { name: "Customers by day" });
