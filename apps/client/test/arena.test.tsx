@@ -98,6 +98,8 @@ describe("the Arena", () => {
       game.ws.receive({ v: 1, type: "stream", sub: "battle:w1:b1", data });
     stream({ kind: "text", round: 0, side: "mine", text: "<i>Par" });
     stream({ kind: "text", round: 0, side: "theirs", text: "Lon" });
+    // Watched live, it plays round by round (§10.1); Skip shows all that has arrived.
+    await userEvent.click(within(w).getByRole("button", { name: "Skip to the result" }));
     expect(await within(w).findByText("<i>Par")).toBeTruthy();
     expect(within(w).getByTestId("round-0-mine").textContent).toBe("<i>Par");
     expect(within(w).getByTestId("round-0-theirs").textContent).toBe("Lon");

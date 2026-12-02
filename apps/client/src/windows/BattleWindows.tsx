@@ -1,11 +1,14 @@
 import { BATTLE_SKILLS, type BattleSkill, type BattleView, type WorldView } from "@airace/protocol";
 import { getBalance } from "@airace/sim";
 import { motion } from "motion/react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { PushButton } from "../bench/PushButton.tsx";
 import { Button } from "../components/Button.tsx";
 import { INPUT } from "../components/Field.tsx";
 import { dayLabel, formatMoney } from "../format.ts";
 import { makerOnline } from "../friends.ts";
+import { roundBeats, typedLength } from "../games/director.ts";
+import { usePlayback } from "../games/usePlayback.ts";
 import { rivalAis } from "../rivals.ts";
 import { type CardView, useCards } from "../store/cards.ts";
 import { useSocket } from "../store/session.ts";
@@ -215,12 +218,7 @@ export function BattleWindow({ entry, view, battleId }: WindowProps & { battleId
     };
   }, [socket, worldId, battleId, running]);
 
-  if (!battle || !me || !rival) return <GoneWindow entry={entry} />;
-  const [w, l] = wins(battle);
-  const outcome = battle.outcome
-    ? `${battle.outcome === "win" ? "Win" : battle.outcome === "loss" ? "Loss" : "Draw"} ${w}–${l}`
-    : null;
-  const rounds = battle.rounds
+  const rounds = battle?.rounds
     ? battle.rounds.map((r, round) => ({
         round,
         prompt: r.prompt,
@@ -237,6 +235,28 @@ export function BattleWindow({ entry, view, battleId }: WindowProps & { battleId
         theirs: r.theirs,
         scores: null,
       }));
+  // A battle watched while it runs (or again, on request) plays round by round (§10.1); one
+  // opened after it ended shows at once.
+  const [replays, setReplays] = useState(0);
+  const watchedLive = useRef(running);
+  const play = usePlayback({
+    id: `battle-${battleId}-${replays}`,
+    beats: rounds.map((r) => roundBeats(r.mine, r.theirs)),
+    live: running,
+    active: watchedLive.current || replays > 0,
+  });
+  const { head } = play;
+
+  if (!battle || !me || !rival) return <GoneWindow entry={entry} />;
+  const [w, l] = wins(battle);
+  const outcome =
+    battle.outcome && head.ended
+      ? `${battle.outcome === "win" ? "Win" : battle.outcome === "loss" ? "Loss" : "Draw"} ${w}–${l}`
+      : null;
+  const judged = (i: number) =>
+    head.ended || i < head.index || (i === head.index && head.phase === "verdict");
+  const shown = rounds.filter((r) => head.ended || r.round <= head.index);
+  const playing = !head.ended && !play.skipped;
   return (
     <WindowFrame
       entry={entry}
@@ -253,7 +273,7 @@ export function BattleWindow({ entry, view, battleId }: WindowProps & { battleId
           {outcome}
         </motion.p>
       )}
-      {battle.pointsChange !== null && (
+      {battle.pointsChange !== null && head.ended && (
         <p className="mb-4 text-sm font-semibold">
           {`${battle.pointsChange >= 0 ? "+" : ""}${battle.pointsChange} ranking points`}
         </p>
@@ -263,7 +283,28 @@ export function BattleWindow({ entry, view, battleId }: WindowProps & { battleId
           This battle was called off, and the fee was refunded.
         </p>
       )}
-      <div className="grid grid-cols-2 gap-4 text-xs font-semibold uppercase tracking-wider">
+      <div className="battle-keys">
+        {playing && (
+          <>
+            <PushButton
+              variant="secondary"
+              aria-pressed={play.faster}
+              onClick={() => play.setFaster(!play.faster)}
+            >
+              Faster
+            </PushButton>
+            <PushButton variant="secondary" onClick={play.skip}>
+              Skip to the result
+            </PushButton>
+          </>
+        )}
+        {head.ended && battle.status === "done" && rounds.length > 0 && (
+          <PushButton variant="secondary" onClick={() => setReplays((n) => n + 1)}>
+            Watch it again
+          </PushButton>
+        )}
+      </div>
+      <div className="battle-sides">
         <p style={{ color: readable(me.palette.primary) }}>
           {`${me.name}'s ${battle.mine.productName}`}
         </p>
@@ -271,49 +312,49 @@ export function BattleWindow({ entry, view, battleId }: WindowProps & { battleId
           {`${rival.name}'s ${battle.theirs.productName}`}
         </p>
       </div>
-      {running && rounds.length === 0 && (
-        <p className="mt-3 text-sm text-muted">Waiting for the first answers…</p>
+      {running && (rounds.length === 0 || play.waiting) && (
+        <p className="mt-3 text-sm text-muted">
+          {rounds.length === 0 ? "Waiting for the first answers…" : "The AIs are answering…"}
+        </p>
       )}
-      <ol className="mt-3 space-y-4">
-        {rounds.map((r) => (
-          <li key={r.round} className="rounded-xl border border-border p-3">
-            {r.prompt && (
-              <p className="mb-2 whitespace-pre-wrap text-sm font-semibold">{r.prompt}</p>
-            )}
-            <div className="grid grid-cols-2 gap-4 text-sm">
-              {(["mine", "theirs"] as const).map((side, i) => (
-                <div key={side}>
-                  <p
-                    data-testid={`round-${r.round}-${side}`}
-                    className="whitespace-pre-wrap break-words"
-                  >
-                    {r[side] ||
-                      (r.scores && <span className="italic text-muted">(no answer)</span>)}
-                  </p>
-                  {r.scores && (
-                    <p className="mt-1 text-[11px] font-semibold uppercase tracking-wider text-muted">
-                      {verdict(r.scores[i] ?? 0)}
+      <ol className="battle-rounds">
+        {shown.map((r) => (
+          <li key={r.round} className="display battle-round">
+            {r.prompt && <p className="battle-round__prompt">{r.prompt}</p>}
+            <div className="battle-round__sides">
+              {(["mine", "theirs"] as const).map((side, i) => {
+                const text = r[side].slice(0, typedLength(r[side], head, r.round));
+                return (
+                  <div key={side}>
+                    <p data-testid={`round-${r.round}-${side}`} className="battle-round__reply">
+                      {text ||
+                        (r.scores && judged(r.round) && (
+                          <span className="italic text-muted">(no answer)</span>
+                        ))}
                     </p>
-                  )}
-                  {r.scores && (
-                    <div className="mt-2 h-1.5 rounded-full bg-surface-2">
-                      <motion.div
-                        className="h-1.5 rounded-full"
-                        style={{
-                          backgroundColor: readable(
-                            i === 0 ? me.palette.primary : rival.palette.primary,
-                          ),
-                        }}
-                        initial={{ width: 0 }}
-                        animate={{ width: `${Math.round(100 * (r.scores[i] ?? 0))}%` }}
-                      />
-                    </div>
-                  )}
-                </div>
-              ))}
+                    {r.scores && judged(r.round) && (
+                      <>
+                        <p className="battle-round__verdict">{verdict(r.scores[i] ?? 0)}</p>
+                        <div className="battle-round__bar">
+                          <motion.div
+                            className="h-full rounded-full"
+                            style={{
+                              backgroundColor: readable(
+                                i === 0 ? me.palette.primary : rival.palette.primary,
+                              ),
+                            }}
+                            initial={{ width: 0 }}
+                            animate={{ width: `${Math.round(100 * (r.scores[i] ?? 0))}%` }}
+                          />
+                        </div>
+                      </>
+                    )}
+                  </div>
+                );
+              })}
             </div>
-            {r.expected && (
-              <p className="mt-2 whitespace-pre-wrap text-xs text-muted">{`Right answer: ${r.expected.trim()}`}</p>
+            {r.expected && judged(r.round) && (
+              <p className="battle-round__expected">{`Right answer: ${r.expected.trim()}`}</p>
             )}
           </li>
         ))}

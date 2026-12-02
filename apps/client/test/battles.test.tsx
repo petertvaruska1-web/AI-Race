@@ -3,6 +3,7 @@ import { act, fireEvent, render, screen, waitFor, within } from "@testing-librar
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { Arena } from "../src/screens/Arena.tsx";
 import { useCards } from "../src/store/cards.ts";
+import { usePlaybackStore } from "../src/store/playback.ts";
 import { useSession } from "../src/store/session.ts";
 import { useVotes } from "../src/store/votes.ts";
 import { useWindows } from "../src/store/windows.ts";
@@ -163,6 +164,77 @@ describe("a friend's colors in a battle", () => {
     const theirs = await screen.findByText("Bolt's Nova");
     expect(readableOn("#101010", "dark")).not.toBe("#101010");
     expect(theirs.getAttribute("style")).toContain(readableOn("#101010", "dark"));
+  });
+});
+
+describe("a battle at a watchable pace (§10.1)", () => {
+  function battleWorld(status: "running" | "done"): WorldState {
+    const s = friends();
+    (s.companies.c1 as CompanyState).battles.push({
+      id: "b1",
+      day: 1,
+      skill: "knowledge",
+      rivalId: "c2",
+      mine: { productId: "p1", versionId: "v1", productName: "Spark" },
+      theirs: { productId: "q1", versionId: "w1", productName: "Nova", packKey: "" },
+      seed: 1,
+      status,
+      rounds:
+        status === "done"
+          ? [
+              {
+                prompt: "Capital of France?",
+                expected: "Paris",
+                mine: { reply: "Paris", score: 1 },
+                theirs: { reply: "Lyon", score: 0 },
+                votes: null,
+              },
+            ]
+          : [],
+      outcome: status === "done" ? "win" : null,
+      pointsChange: status === "done" ? 12 : null,
+      opponentKind: "player",
+      defending: false,
+    } as unknown as CompanyState["battles"][number]);
+    return s;
+  }
+
+  it("a battle watched live plays round by round, the outcome last", async () => {
+    const view = viewOf(battleWorld("running"));
+    const { rerender } = render(<WindowHost view={view} />);
+    act(() => useWindows.getState().open({ kind: "battle", battleId: "b1" }));
+    act(() =>
+      game.ws.receive({
+        v: 1,
+        type: "stream",
+        sub: `battle:${view.world.id}:b1`,
+        data: { kind: "text", round: 0, side: "mine", text: "Paris" },
+      }),
+    );
+    rerender(<WindowHost view={viewOf(battleWorld("done"))} />);
+    expect(screen.queryByText(/^Win 1–0$/)).toBeNull();
+    expect(screen.queryByText("+12 ranking points")).toBeNull();
+    fireEvent.click(await screen.findByRole("button", { name: "Skip to the result" }));
+    expect(screen.getByText(/^Win 1–0$/)).toBeTruthy();
+    expect(screen.getByText("+12 ranking points")).toBeTruthy();
+    expect(screen.getByTestId("round-0-mine").textContent).toBe("Paris");
+  });
+
+  it("a battle opened after it ended shows at once", () => {
+    render(<WindowHost view={viewOf(battleWorld("done"))} />);
+    act(() => useWindows.getState().open({ kind: "battle", battleId: "b1" }));
+    expect(screen.getByText(/^Win 1–0$/)).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Skip to the result" })).toBeNull();
+    expect(usePlaybackStore.getState().watching).toEqual([]);
+  });
+
+  it("Watch it again replays it", () => {
+    render(<WindowHost view={viewOf(battleWorld("done"))} />);
+    act(() => useWindows.getState().open({ kind: "battle", battleId: "b1" }));
+    fireEvent.click(screen.getByRole("button", { name: "Watch it again" }));
+    expect(screen.queryByText(/^Win 1–0$/)).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Skip to the result" }));
+    expect(screen.getByText(/^Win 1–0$/)).toBeTruthy();
   });
 });
 

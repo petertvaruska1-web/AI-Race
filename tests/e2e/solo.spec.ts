@@ -184,7 +184,12 @@ test("a player founds a company, trains an AI, survives a reload and a restart, 
   await expect(start).toHaveCount(0);
   await page.getByRole("button", { name: /^Open the knowledge battle/ }).click();
   const battle = page.getByRole("dialog", { name: /battle/ });
-  await expect(battle.getByText(/^(Win|Loss|Draw) \d–\d$/)).toBeVisible({ timeout: 180_000 });
+  // Watched live, the battle plays round by round (§10.1); Skip shows how it ends.
+  const outcome = battle.getByText(/^(Win|Loss|Draw) \d–\d$/);
+  const skip = battle.getByRole("button", { name: "Skip to the result" });
+  await expect(skip.or(outcome)).toBeVisible({ timeout: 180_000 });
+  if (await skip.isVisible()) await skip.click();
+  await expect(outcome).toBeVisible({ timeout: 180_000 });
   await expect(battle.getByText(/ranking points$/)).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(page.getByRole("table", { name: "Customers" }).getByRole("row")).toHaveCount(6);
