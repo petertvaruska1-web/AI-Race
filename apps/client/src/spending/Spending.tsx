@@ -32,6 +32,8 @@ import { Core } from "../core/Core.tsx";
 import { EmblemBadge } from "../emblem/EmblemBadge.tsx";
 import { dayLabel, formatCount } from "../format.ts";
 import { GROUPS } from "../groups.ts";
+import { Picture } from "../pictures/Picture.tsx";
+import type { PictureId } from "../pictures/set.generated.ts";
 import { usePlan } from "../store/plan.ts";
 import { useSocket } from "../store/session.ts";
 import type { OpenWindow } from "../store/windows.ts";
@@ -278,7 +280,21 @@ const APP_HINTS: Record<AppKind, string> = {
   office: "Writes and follows instructions for offices. Lives on how well it follows instructions.",
 };
 
-const stars = (n: number) => "★★★★★".slice(0, Math.round(n)).padEnd(5, "☆");
+/** A rating as five stars, lit up to it. */
+function Stars({ n }: { n: number }) {
+  return (
+    <>
+      {[0, 1, 2, 3, 4].map((k) => (
+        <Picture
+          key={k}
+          id="flat-star"
+          size={14}
+          className={k < Math.round(n) ? "text-yellow-400" : "opacity-30"}
+        />
+      ))}
+    </>
+  );
+}
 
 export function AppsPanel({ view }: { view: WorldView }) {
   const open = useWindows((s) => s.open);
@@ -302,7 +318,7 @@ export function AppsPanel({ view }: { view: WorldView }) {
               <div className="flex items-center justify-between">
                 <p className="font-semibold">{APP_NAMES[a.kind]}</p>
                 <p role="img" className="text-sm text-yellow-400" aria-label={`${a.rating} stars`}>
-                  {stars(a.rating)}
+                  <Stars n={a.rating} />
                 </p>
               </div>
               <p className="text-xs text-muted">{`${formatCount(a.users)} users · runs on ${a.productName}`}</p>
@@ -383,10 +399,10 @@ export function FundAppWindow({ entry, view }: { entry: OpenWindow; view: WorldV
 
 // -- Sponsorships -----------------------------------------------------------------------------
 
-export const SPONSOR_WORDS: Record<SponsorKind, { name: string; icon: string }> = {
-  stadium: { name: "A stadium", icon: "🏟️" },
-  conference: { name: "A tech conference", icon: "🎤" },
-  festival: { name: "An arts festival", icon: "🎪" },
+export const SPONSOR_WORDS: Record<SponsorKind, { name: string; pic: PictureId }> = {
+  stadium: { name: "A stadium", pic: "arena" },
+  conference: { name: "A tech conference", pic: "video-conference" },
+  festival: { name: "An arts festival", pic: "theater" },
 };
 
 export function SponsorPanel({ view }: { view: WorldView }) {
@@ -405,9 +421,10 @@ export function SponsorPanel({ view }: { view: WorldView }) {
         <Display scroll label="Running sponsorships" className="market-list">
           <ul className="m-0 list-none space-y-2 p-0 text-sm">
             {running.map((x) => (
-              <li
-                key={x.id}
-              >{`${SPONSOR_WORDS[x.kind].icon} ${SPONSOR_WORDS[x.kind].name} in the ${REGION_NAMES[x.region]} · until ${dayLabel(x.endDay)}`}</li>
+              <li key={x.id}>
+                <Picture id={SPONSOR_WORDS[x.kind].pic} size={16} tone="lit" />{" "}
+                {`${SPONSOR_WORDS[x.kind].name} in the ${REGION_NAMES[x.region]} · until ${dayLabel(x.endDay)}`}
+              </li>
             ))}
           </ul>
         </Display>
@@ -451,7 +468,7 @@ export function SponsorWindow({ entry, view }: { entry: OpenWindow; view: WorldV
           if (!k) return null;
           return (
             <li key={kind} className="rounded-xl border border-border p-3">
-              <p className="text-3xl">{SPONSOR_WORDS[kind].icon}</p>
+              <Picture id={SPONSOR_WORDS[kind].pic} size={34} tone="engraved" />
               <p className="font-semibold">{SPONSOR_WORDS[kind].name}</p>
               <p className="text-xs text-muted">{`Reaches ${k.groups.map((g) => GROUPS[g].many.toLowerCase()).join(" and ")} for ${k.days} days`}</p>
               <Button

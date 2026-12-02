@@ -21,6 +21,7 @@ import { GROUPS, groupColors } from "../groups.ts";
 import { daysOf } from "../history.ts";
 import { profitOf, total } from "../money.ts";
 import { arrivalsFrom } from "../orb/params.ts";
+import { Picture } from "../pictures/Picture.tsx";
 import { leaderTops } from "../regions.ts";
 import { go } from "../route.ts";
 import { LicensesPanel } from "../spending/Licensing.tsx";
@@ -167,7 +168,7 @@ export function Company({ view }: { view: WorldView }) {
         </div>
         {blocked && latest && <p className="text-xs text-muted">{blocked}</p>}
         <Button variant="ghost" onClick={(e) => open({ kind: "customize" }, e.currentTarget)}>
-          ✨ Customize your look
+          <Picture id="sparkles" size={16} /> Customize your look
         </Button>
         <Lineup view={view} />
         <ArchStrip view={view} />

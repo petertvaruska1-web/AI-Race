@@ -40,7 +40,7 @@ describe("coaching in the Playground", () => {
 
   it("a like sends exactly that reply as a lesson", async () => {
     render(<CoachButtons worldId="w1" threadId={THREAD} idx={1} />);
-    fireEvent.click(screen.getByRole("button", { name: "👍 Good answer" }));
+    fireEvent.click(screen.getByRole("button", { name: "Good answer" }));
     await waitFor(() => expect(game.ws.sentOf("lesson")).toHaveLength(1));
     const sent = game.ws.sentOf("lesson")[0];
     expect(sent).toMatchObject({ worldId: "w1", threadId: THREAD, idx: 1, kind: "liked" });
@@ -51,7 +51,7 @@ describe("coaching in the Playground", () => {
 
   it("a written answer sends its text, and a refusal shows", async () => {
     render(<CoachButtons worldId="w1" threadId={THREAD} idx={1} />);
-    fireEvent.click(screen.getByRole("button", { name: "✏️ Write a better answer" }));
+    fireEvent.click(screen.getByRole("button", { name: "Write a better answer" }));
     fireEvent.change(screen.getByLabelText("Your answer"), { target: { value: "It is 4." } });
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
     await waitFor(() =>

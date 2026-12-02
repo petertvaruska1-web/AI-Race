@@ -1,5 +1,6 @@
 import { REGION_IDS, type RegionId, type WorldView } from "@airace/protocol";
 import { getBalance } from "@airace/sim";
+import type { PictureId } from "./pictures/set.generated.ts";
 import { readableOn } from "./theme/glass.ts";
 
 /** A region's top on the map: its color (null: plain glass), its height (0..1) and whose it is. */
@@ -7,7 +8,7 @@ export type RegionTop = { color: string | null; height: number; leaderId: string
 
 /** The player's own marks on the map (R2: only their own campaigns, data centers and events). */
 export type RegionMarks = Partial<
-  Record<RegionId, { campaign?: boolean; dataCenter?: "building" | "open"; sponsor?: string }>
+  Record<RegionId, { campaign?: boolean; dataCenter?: "building" | "open"; sponsor?: PictureId }>
 >;
 
 const PLAIN: RegionTop = { color: null, height: 0, leaderId: null };

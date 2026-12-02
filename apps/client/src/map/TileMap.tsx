@@ -1,4 +1,5 @@
 import { REGION_IDS, type RegionId } from "@airace/protocol";
+import { pathOf } from "../pictures/draw.ts";
 import { REGION_CENTERS, type RegionMarks, type RegionTop, STATE_TILES } from "../regions.ts";
 
 const GAP = 0.12;
@@ -89,9 +90,17 @@ export function TileMap({
         return (
           <g key={`${r}-marks`} className="pointer-events-none">
             {m?.sponsor && (
-              <text x={c.x + 0.35} y={c.y - 0.35} fontSize={0.7} aria-label="Sponsored event">
-                {m.sponsor}
-              </text>
+              <svg
+                x={c.x + 0.1}
+                y={c.y - 0.95}
+                width={0.8}
+                height={0.8}
+                viewBox="0 0 512 512"
+                role="img"
+                aria-label="Sponsored event"
+              >
+                <path d={pathOf(m.sponsor)} fill="currentColor" />
+              </svg>
             )}
             {m?.campaign && (
               <circle

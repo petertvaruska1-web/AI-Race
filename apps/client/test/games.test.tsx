@@ -218,7 +218,9 @@ describe("the stages", () => {
     ];
     render(<MazeStage steps={steps} typing={{}} color={color} />);
     expect(screen.getByRole("img", { name: "Puzzle maze, depth 2 of 10" })).toBeTruthy();
-    expect(screen.getByText("🚪 yes")).toBeTruthy();
+    expect(
+      screen.getByText("yes", { selector: ".stage-option" }).querySelector("svg.picture"),
+    ).toBeTruthy();
   });
 
   it("Pattern Bridge: a tile per right answer, a crumbling one for a miss", () => {

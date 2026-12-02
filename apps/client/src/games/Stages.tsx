@@ -6,6 +6,7 @@ import {
   STORY_MAX_POINTS,
 } from "@airace/protocol";
 import { AnimatePresence, motion } from "motion/react";
+import { pathOf } from "../pictures/draw.ts";
 import { Picture } from "../pictures/Picture.tsx";
 import type { PictureId } from "../pictures/set.generated.ts";
 import { Board3D } from "./boards/Board3D.tsx";
@@ -59,12 +60,16 @@ export const depthOf = (steps: MinigameStep[]) => steps.filter((s) => s.correct)
 export function Lives({ steps }: { steps: MinigameStep[] }) {
   const left = last(steps)?.lives ?? GAME_LIVES;
   return (
-    <span role="img" aria-label={`${left} lives left`} className="text-lg tracking-wider">
+    <span role="img" aria-label={`${left} lives left`} className="stage-lives">
       {Array.from({ length: GAME_LIVES }, (_, k) => (
-        // biome-ignore lint/suspicious/noArrayIndexKey: one heart per life
-        <span key={k} className={k < left ? "text-danger" : "opacity-25"}>
-          ♥
-        </span>
+        <Picture
+          // biome-ignore lint/suspicious/noArrayIndexKey: one heart per life
+          key={k}
+          id="hearts"
+          size={18}
+          tone={k < left ? "lit" : "flat"}
+          className={k < left ? "text-danger" : "opacity-25"}
+        />
       ))}
     </span>
   );
@@ -157,6 +162,16 @@ function Answer({
     </p>
   );
 }
+
+/** The finish flag in a flat board drawing. */
+function FlagMark({ x, y }: { x: number; y: number }) {
+  return (
+    <svg x={x} y={y} width={22} height={22} viewBox="0 0 512 512" aria-hidden="true">
+      <path d={FLAG_PATH} fill="var(--display-ink)" />
+    </svg>
+  );
+}
+const FLAG_PATH = pathOf("checkered-flag");
 
 // -- Puzzle Maze ------------------------------------------------------------------------------
 
@@ -261,9 +276,7 @@ export function MazeStage({ steps, typing, color, compact, phase, typed }: Stage
           </g>
         );
       })}
-      <text x={cellXY(total - 1).x - 8} y={cellXY(total - 1).y + 6} fontSize={18}>
-        🏁
-      </text>
+      <FlagMark x={cellXY(total - 1).x - 11} y={cellXY(total - 1).y - 11} />
       <motion.circle
         r={12}
         fill={color}
@@ -299,7 +312,7 @@ export function MazeStage({ steps, typing, color, compact, phase, typed }: Stage
                   key={o}
                   className={`stage-option stage-option--door ${optionState(now, i, phase)}`}
                 >
-                  🚪 {o}
+                  <Picture id="door" size={16} /> {o}
                 </span>
               ))}
             </div>
@@ -346,9 +359,7 @@ export function BridgeStage({ steps, typing, color, compact, phase, typed }: Sta
       <rect x={W} y={70} width={total * W} height={50} fill="url(#canyon)" />
       <rect x={0} y={60} width={W} height={60} fill="var(--surface-2)" />
       <rect x={(total + 1) * W} y={60} width={W} height={60} fill="var(--surface-2)" />
-      <text x={(total + 1) * W + 8} y={52} fontSize={18}>
-        🏁
-      </text>
+      <FlagMark x={(total + 1) * W + 6} y={34} />
       {Array.from({ length: depth }, (_, d) => (
         <motion.rect
           // biome-ignore lint/suspicious/noArrayIndexKey: one tile per cleared step

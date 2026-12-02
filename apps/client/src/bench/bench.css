@@ -4014,6 +4014,13 @@
     flex-direction: column;
     gap: 6px;
   }
+  .challenge-plate__pic {
+    color: var(--ink-2);
+  }
+  .stage-lives {
+    display: inline-flex;
+    gap: 3px;
+  }
   .challenge-plate__skill {
     margin: 0;
     font-size: 13px;

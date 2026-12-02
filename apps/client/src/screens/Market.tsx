@@ -282,7 +282,7 @@ export function regionMarks(view: WorldView): RegionMarks {
   }
   for (const x of company?.sponsorships ?? []) {
     if (view.world.day < x.endDay)
-      marks[x.region] = { ...marks[x.region], sponsor: SPONSOR_WORDS[x.kind].icon };
+      marks[x.region] = { ...marks[x.region], sponsor: SPONSOR_WORDS[x.kind].pic };
   }
   for (const d of company?.dataCenters ?? []) {
     const now = marks[d.region]?.dataCenter;

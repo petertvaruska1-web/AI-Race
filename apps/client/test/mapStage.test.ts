@@ -50,7 +50,7 @@ describe("the 3D map (design §8.3)", () => {
   it("stands the player's marks on their regions", () => {
     const marks: RegionMarks = {
       pacific: { campaign: true, dataCenter: "open" },
-      plains: { dataCenter: "building", sponsor: "🎪" },
+      plains: { dataCenter: "building", sponsor: "theater" },
     };
     const stage = makeMapStage({ ...look(PLAIN), marks }, STILL);
     for (const name of ["dc:pacific", "campaign:pacific", "dc:plains", "sponsor:plains"])
@@ -90,7 +90,7 @@ describe("the 3D map (design §8.3)", () => {
   it("frees everything it made", () => {
     const marks: RegionMarks = {
       pacific: { campaign: true, dataCenter: "open" },
-      plains: { dataCenter: "building", sponsor: "🎪" },
+      plains: { dataCenter: "building", sponsor: "theater" },
     };
     const stage = makeMapStage({ ...look(LED), marks }, { still: false, lighter: false });
     const made = new Set<{ dispose(): void }>();

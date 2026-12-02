@@ -17,39 +17,40 @@ import { formatMoney } from "@airace/sim";
 import { useState } from "react";
 import { Module } from "../bench/Module.tsx";
 import { PushButton } from "../bench/PushButton.tsx";
-import { Picture } from "../pictures/Picture.tsx";
 import { RotarySelector } from "../bench/RotarySelector.tsx";
 import { INPUT } from "../components/Field.tsx";
 import { capitalize, dayLabel } from "../format.ts";
+import { Picture } from "../pictures/Picture.tsx";
+import type { PictureId } from "../pictures/set.generated.ts";
 import { rivalAis } from "../rivals.ts";
 import { useSocket } from "../store/session.ts";
 import { ChallengeChamber } from "./Chamber.tsx";
 import { DICE } from "./pictures.tsx";
 import { useMinigame } from "./useMinigame.ts";
 
-export const GAME_INFO: Record<GameId, { icon: string; skill: string; blurb: string }> = {
+export const GAME_INFO: Record<GameId, { pic: PictureId; skill: string; blurb: string }> = {
   maze: {
-    icon: "🧩",
+    pic: "maze",
     skill: "Reasoning",
     blurb: "Your AI picks a door at every junction by solving a puzzle. Right goes deeper.",
   },
   bridge: {
-    icon: "🌉",
+    pic: "stone-bridge",
     skill: "Patterns",
     blurb: "Each tile is a 'what comes next'. A right answer holds; a wrong one crumbles.",
   },
   quiz: {
-    icon: "🎤",
+    pic: "microphone",
     skill: "Knowledge",
     blurb: "A game show: four answers, a prize ladder, and how sure your AI is of each.",
   },
   story: {
-    icon: "🎲",
+    pic: "dice-six-faces-five",
     skill: "Creativity and rules",
     blurb: "Roll a hero, a situation and a word it must use. The audience judges the story.",
   },
   simon: {
-    icon: "🗣️",
+    pic: "talk",
     skill: "Following instructions",
     blurb: "Commands flip up one by one. Green for done right, red for not quite.",
   },
@@ -113,6 +114,12 @@ export function Games({ view, versionId }: { view: WorldView; versionId: string 
     <div className="challenge-list">
       {GAMES.map((g) => (
         <Module key={g} weight="thin" label={GAME_NAMES[g]} className="challenge-plate">
+          <Picture
+            id={GAME_INFO[g].pic}
+            size={40}
+            tone="engraved"
+            className="challenge-plate__pic"
+          />
           <p className="challenge-plate__skill">{GAME_INFO[g].skill}</p>
           <p className="challenge-plate__blurb">{GAME_INFO[g].blurb}</p>
           <p className="challenge-plate__bests">

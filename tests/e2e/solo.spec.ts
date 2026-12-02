@@ -291,12 +291,12 @@ test("a player founds a company, trains an AI, survives a reload and a restart, 
     await page.getByLabel("Your message").fill(`Question ${k + 1}?`);
     await page.getByRole("button", { name: "Send" }).click();
     const replyK = log.getByRole("listitem").nth(2 * k + 1);
-    await expect(replyK.getByRole("button", { name: "👍 Good answer" })).toBeVisible({
+    await expect(replyK.getByRole("button", { name: "Good answer" })).toBeVisible({
       timeout: 120_000,
     });
-    await replyK.getByRole("button", { name: "👍 Good answer" }).click();
+    await replyK.getByRole("button", { name: "Good answer" }).click();
     await expect(replyK.getByText("Saved as a lesson.")).toBeVisible();
-    await replyK.getByRole("button", { name: "✏️ Write a better answer" }).click();
+    await replyK.getByRole("button", { name: "Write a better answer" }).click();
     await replyK.getByLabel("Your answer").fill(`The answer to question ${k + 1}.`);
     await replyK.getByRole("button", { name: "Save" }).click();
     await expect(replyK.getByLabel("Your answer")).toHaveCount(0);

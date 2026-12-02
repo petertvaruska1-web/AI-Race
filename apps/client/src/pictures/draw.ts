@@ -28,3 +28,8 @@ export function drawPicture(
   for (const d of outlines(id)) ctx.fill(new Path2D(d));
   ctx.restore();
 }
+
+/** A picture's outline as one SVG path (every picture of the set is a single path). */
+export function pathOf(id: PictureId): string {
+  return outlines(id).join(" ");
+}

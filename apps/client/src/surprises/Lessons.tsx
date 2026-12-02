@@ -6,6 +6,7 @@ import { PushButton } from "../bench/PushButton.tsx";
 import { ToggleSwitch } from "../bench/ToggleSwitch.tsx";
 import { Button } from "../components/Button.tsx";
 import { INPUT } from "../components/Field.tsx";
+import { Picture } from "../pictures/Picture.tsx";
 import { usePlan } from "../store/plan.ts";
 import { useSocket } from "../store/session.ts";
 import { useWindows } from "../store/windows.ts";
@@ -60,7 +61,7 @@ export function CoachButtons({
           onClick={() => void save("liked")}
           className="rounded-full border border-border px-2 py-0.5 hover:border-brand"
         >
-          👍 Good answer
+          <Picture id="thumb-up" size={14} /> Good answer
         </button>
         <button
           type="button"
@@ -68,7 +69,7 @@ export function CoachButtons({
           onClick={() => setWriting((w) => !w)}
           className="rounded-full border border-border px-2 py-0.5 hover:border-brand"
         >
-          ✏️ Write a better answer
+          <Picture id="pencil" size={14} /> Write a better answer
         </button>
         {saved && <span className="text-good">Saved as a lesson.</span>}
       </div>

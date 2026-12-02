@@ -1,5 +1,7 @@
 import { REGION_IDS, type RegionId } from "@airace/protocol";
 import * as THREE from "three";
+import { drawPicture } from "../pictures/draw.ts";
+import type { PictureId } from "../pictures/set.generated.ts";
 import type { RegionMarks, RegionTop } from "../regions.ts";
 import type { Stage3D } from "../three/engine.ts";
 import { type Ring, regionShapes } from "./geometry.ts";
@@ -304,7 +306,7 @@ export function makeMapStage(first: MapLook, o: { still: boolean; lighter: boole
     return ring;
   }
 
-  function sponsor(text: string, color: string): THREE.Group {
+  function sponsor(pic: PictureId, color: string): THREE.Group {
     const g = new THREE.Group();
     const stick = new THREE.Mesh(
       markGeometry(new THREE.CylinderGeometry(0.005, 0.005, 0.1, 8)),
@@ -330,10 +332,12 @@ export function makeMapStage(first: MapLook, o: { still: boolean; lighter: boole
     if (canvas && ctx) {
       canvas.width = 64;
       canvas.height = 64;
-      ctx.font = "44px system-ui, 'Segoe UI Emoji', sans-serif";
-      ctx.textAlign = "center";
-      ctx.textBaseline = "middle";
-      ctx.fillText(text, 32, 36);
+      // The event's picture, lit in the company's color on a dark disc.
+      ctx.fillStyle = "rgba(8, 11, 15, 0.85)";
+      ctx.beginPath();
+      ctx.arc(32, 32, 30, 0, Math.PI * 2);
+      ctx.fill();
+      drawPicture(ctx, pic, 12, 12, 40, color);
       const texture = new THREE.CanvasTexture(canvas);
       texture.colorSpace = THREE.SRGBColorSpace;
       markTextures.push(texture);
