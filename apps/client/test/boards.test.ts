@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 import type { BoardStage, BoardState } from "../src/games/boards/board.ts";
 import { makeBridgeBoard } from "../src/games/boards/bridgeBoard.ts";
 import { makeMazeBoard } from "../src/games/boards/mazeBoard.ts";
+import { makeQuizBoard } from "../src/games/boards/quizBoard.ts";
 
 const color = "#4f8cff";
 const state = (over: Partial<BoardState> = {}): BoardState => ({
@@ -97,8 +98,36 @@ describe("challenge boards in 3D (§10.1)", () => {
     bridge.dispose();
   });
 
+  it("the quiz stage has four lamps, the chosen one lit by its verdict, struck ones dark", () => {
+    const stage = makeQuizBoard({ color, still: true });
+    stage.show(state({ total: 12, lamps: ["struck", "wrong", "right", "off"] }));
+    const look = (i: number) =>
+      ((one(stage, `lamp-${i}`) as THREE.Mesh).material as THREE.Material).name;
+    expect(look(0)).toBe("lamp-struck");
+    expect(look(1)).toBe("lamp-wrong");
+    expect(look(2)).toBe("lamp-right");
+    expect(look(3)).toBe("lamp-off");
+    stage.show(state({ total: 12, lamps: ["off", "chosen"] }));
+    expect(look(1)).toBe("lamp-chosen");
+    expect(one(stage, "lamp-3").parent?.visible).toBe(false);
+    stage.dispose();
+  });
+
+  it("the prize ladder lights up to the depth", () => {
+    const stage = makeQuizBoard({ color, still: true });
+    stage.show(state({ depth: 5, total: 12, lamps: [] }));
+    const rungs = named(stage, "rung-");
+    expect(rungs).toHaveLength(12);
+    const lit = rungs.filter(
+      (r) => ((r as THREE.Mesh).material as THREE.Material).name === "rung-won",
+    );
+    expect(lit).toHaveLength(5);
+    expect(((one(stage, "rung-5") as THREE.Mesh).material as THREE.Material).name).toBe("rung-now");
+    stage.dispose();
+  });
+
   it("frees the boards", () => {
-    for (const make of [makeMazeBoard, makeBridgeBoard]) {
+    for (const make of [makeMazeBoard, makeBridgeBoard, makeQuizBoard]) {
       const stage = make({ color, still: false });
       stage.show(state({ depth: 3, doors: 2, misses: [1] }));
       const spies: ReturnType<typeof vi.spyOn>[] = [];

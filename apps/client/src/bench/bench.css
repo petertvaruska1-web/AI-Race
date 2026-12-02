@@ -4108,11 +4108,6 @@
     flex-direction: column;
     gap: 10px;
   }
-  .stage--with-ladder {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) 8rem;
-    align-items: start;
-  }
   .stage-board {
     display: block;
   }
@@ -4248,6 +4243,10 @@
     padding: 8px;
     list-style: none;
     font-size: 12px;
+  }
+  .stage-bay .stage-ladder {
+    flex-direction: row;
+    flex-wrap: wrap;
   }
   .stage-rung {
     padding: 2px 8px;

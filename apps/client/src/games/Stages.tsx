@@ -7,9 +7,10 @@ import {
 } from "@airace/protocol";
 import { AnimatePresence, motion } from "motion/react";
 import { Board3D } from "./boards/Board3D.tsx";
-import type { BoardState } from "./boards/board.ts";
+import type { BoardState, LampLook } from "./boards/board.ts";
 import { makeBridgeBoard } from "./boards/bridgeBoard.ts";
 import { makeMazeBoard } from "./boards/mazeBoard.ts";
+import { makeQuizBoard } from "./boards/quizBoard.ts";
 import { answerText, type Phase } from "./director.ts";
 import { DICE, type Pic, Picture } from "./pictures.tsx";
 
@@ -448,8 +449,54 @@ export function QuizStage({ steps, typing, color, compact, phase, typed }: Stage
     now?.options && now.answerIndex !== null
       ? now.options[now.answerIndex]
       : (now?.display.answer as string | undefined);
+  const lamps: LampLook[] = now?.options
+    ? shown.map((o) =>
+        struck.has(o)
+          ? "struck"
+          : o === chosen
+            ? judged
+              ? now.correct
+                ? "right"
+                : "wrong"
+              : "chosen"
+            : o === right && judged
+              ? "right"
+              : "off",
+      )
+    : [];
+  const ladder = (
+    <ol aria-label="Prize ladder" className="stage-ladder">
+      {Array.from({ length: total }, (_, k) => (
+        <li
+          // biome-ignore lint/suspicious/noArrayIndexKey: ladder rungs are fixed
+          key={k}
+          data-testid={k < depth ? "rung-won" : "rung"}
+          className={`stage-rung ${k < depth ? "stage-rung--won" : k === depth ? "stage-rung--now" : ""}`}
+          style={k < depth ? { backgroundColor: color } : {}}
+        >
+          {k + 1}
+        </li>
+      ))}
+    </ol>
+  );
   return (
-    <div className={`stage stage--quiz ${compact ? "" : "stage--with-ladder"}`}>
+    <div className="stage stage--quiz">
+      <Board3D
+        make={({ still }) => makeQuizBoard({ color, still })}
+        state={{
+          depth,
+          total,
+          misses: [],
+          doors: 0,
+          chosen: null,
+          verdict: null,
+          falling: false,
+          lamps,
+        }}
+        label={`Quiz Show, ${depth} of ${total} rungs climbed`}
+        fallback={ladder}
+        compact={compact}
+      />
       {now && (
         <StepPanel
           now={now}
@@ -491,21 +538,6 @@ export function QuizStage({ steps, typing, color, compact, phase, typed }: Stage
             </div>
           )}
         </StepPanel>
-      )}
-      {!compact && (
-        <ol aria-label="Prize ladder" className="display stage-ladder">
-          {Array.from({ length: total }, (_, k) => (
-            <li
-              // biome-ignore lint/suspicious/noArrayIndexKey: ladder rungs are fixed
-              key={k}
-              data-testid={k < depth ? "rung-won" : "rung"}
-              className={`stage-rung ${k < depth ? "stage-rung--won" : k === depth ? "stage-rung--now" : ""}`}
-              style={k < depth ? { backgroundColor: color } : {}}
-            >
-              {k + 1}
-            </li>
-          ))}
-        </ol>
       )}
     </div>
   );
