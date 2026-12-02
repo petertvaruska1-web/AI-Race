@@ -1,5 +1,6 @@
 import { getBalance } from "@airace/sim";
 import { useState } from "react";
+import { Readout } from "../bench/Readout.tsx";
 import { Button } from "../components/Button.tsx";
 import { dayLabel, formatMoney } from "../format.ts";
 import { useSocket } from "../store/session.ts";
@@ -44,13 +45,10 @@ export function RescueWindow({ entry, view }: WindowProps) {
       wide
     >
       <div className="grid gap-4 sm:grid-cols-2">
-        <section className="rounded-2xl border border-border bg-surface-2/50 p-5">
+        <section className="inset p-5">
           <h3 className="text-lg font-semibold">Emergency loan</h3>
           <p className="mt-1 text-sm text-muted">Keep all of your company, and pay it back.</p>
-          <p className="mt-4 text-xs font-semibold uppercase tracking-wider text-muted">
-            Cash back
-          </p>
-          <p className="font-display text-3xl font-bold">{formatMoney(amount)}</p>
+          <Readout label="Cash back" value={formatMoney(amount)} className="mt-4" />
           <ul className="mt-3 space-y-1 text-sm">
             <li>{`${Math.round(r.loanMonthlyRate * 100)}% interest a month on what you owe`}</li>
             <li>
@@ -61,15 +59,12 @@ export function RescueWindow({ entry, view }: WindowProps) {
             Take the emergency loan
           </Button>
         </section>
-        <section className="rounded-2xl border border-border bg-surface-2/50 p-5">
+        <section className="inset p-5">
           <h3 className="text-lg font-semibold">Investor</h3>
           <p className="mt-1 text-sm text-muted">
             Nothing to pay back, but part of the company is theirs.
           </p>
-          <p className="mt-4 text-xs font-semibold uppercase tracking-wider text-muted">
-            Cash back
-          </p>
-          <p className="font-display text-3xl font-bold">{formatMoney(amount)}</p>
+          <Readout label="Cash back" value={formatMoney(amount)} className="mt-4" />
           <ul className="mt-3 space-y-1 text-sm">
             <li>{`They take ${Math.round(r.investorStake * 100)}% of the company`}</li>
             <li className="font-semibold">{`You keep ${keep}%`}</li>

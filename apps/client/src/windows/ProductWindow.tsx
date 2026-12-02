@@ -74,7 +74,7 @@ export function ProductWindow({ entry, view, productId }: WindowProps & { produc
           </button>
         )}
         <div>
-          <p className="text-xs font-semibold uppercase tracking-wider text-muted">Plans</p>
+          <p className="field-label">Plans</p>
           {plans.length === 0 ? (
             <p className="mt-1 text-sm text-muted">No plan sells it right now.</p>
           ) : (

@@ -4306,6 +4306,79 @@
     font-size: 12.5px;
     font-weight: 600;
   }
+  /* Parts for the insides of windows and panels (plan 9): an inset plate for a card, a field
+     label in sentence case, a small key, and a stamp for outcomes and grades. */
+  .inset {
+    padding: 12px 14px;
+    border-radius: 6px;
+    background: rgb(var(--engrave) / 0.045);
+    box-shadow:
+      inset 0 1px 3px rgb(0 0 0 / 0.35),
+      inset 0 0 0 1px var(--hair),
+      0 1px 0 rgb(255 255 255 / 0.06);
+  }
+  .inset--lit {
+    background: rgb(var(--lamp-rgb) / 0.1);
+    box-shadow:
+      inset 0 1px 3px rgb(0 0 0 / 0.35),
+      inset 0 0 0 1.5px rgb(var(--lamp-rgb) / 0.75);
+  }
+  button.inset,
+  a.inset {
+    display: block;
+    width: 100%;
+    text-align: left;
+    transition: background-color 140ms ease;
+  }
+  button.inset:hover,
+  a.inset:hover {
+    background: rgb(var(--engrave) / 0.09);
+  }
+  .field-label {
+    display: block;
+    margin: 0 0 4px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--ink-2);
+  }
+  .push[aria-pressed="true"] {
+    color: var(--ink);
+    background: rgb(var(--lamp-rgb) / 0.16);
+    box-shadow: inset 0 0 0 1.5px rgb(var(--lamp-rgb) / 0.7);
+  }
+  .push--small {
+    min-height: 28px;
+    padding: 3px 10px;
+    font-size: 13px;
+  }
+  .stamp-mark {
+    display: inline-grid;
+    place-items: center;
+    padding: 4px 14px;
+    border: 3px solid;
+    border-radius: 6px;
+    font-family: var(--font-dot);
+    font-weight: 800;
+    letter-spacing: 0.02em;
+    transform: rotate(-4deg);
+    color: var(--ink-2);
+  }
+  .report-grade {
+    width: 112px;
+    height: 112px;
+    border-width: 5px;
+    font-size: 64px;
+  }
+  .battle-stamp {
+    font-size: 30px;
+  }
+  .stamp-mark[data-tone="good"] {
+    color: var(--good);
+  }
+  .stamp-mark[data-tone="bad"] {
+    color: var(--danger);
+  }
+
   /* Pictures of the game's set (design §8.5): flat marks, lit on displays, engraved on metal. */
   .picture {
     display: inline-block;

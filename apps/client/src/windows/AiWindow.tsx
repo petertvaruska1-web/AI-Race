@@ -1,5 +1,6 @@
 import { groupList } from "@airace/sim";
 import { motion } from "motion/react";
+import { Readout } from "../bench/Readout.tsx";
 import { Button } from "../components/Button.tsx";
 import { Core } from "../core/Core.tsx";
 import { dayLabel, words } from "../format.ts";
@@ -78,20 +79,13 @@ export function AiWindow({ entry, view, versionId }: WindowProps & { versionId: 
           />
         </div>
         <div className="grid grid-cols-3 gap-4">
-          <div>
-            <p className="text-xs font-semibold uppercase tracking-wider text-muted">Overall</p>
-            <p className="font-display text-4xl font-bold text-brand">
-              {v.overall === null ? "…" : Math.round(v.overall)}
-            </p>
-          </div>
-          <div>
-            <p className="text-xs font-semibold uppercase tracking-wider text-muted">Has read</p>
-            <p className="mt-1 font-semibold">{words(v.trainedTokens)}</p>
-          </div>
-          <div>
-            <p className="text-xs font-semibold uppercase tracking-wider text-muted">Born</p>
-            <p className="mt-1 font-semibold">{dayLabel(v.createdDay)}</p>
-          </div>
+          <Readout
+            label="Overall"
+            value={v.overall === null ? "…" : Math.round(v.overall)}
+            size="lg"
+          />
+          <Readout label="Has read" value={words(v.trainedTokens)} size="sm" tone="plain" />
+          <Readout label="Born" value={dayLabel(v.createdDay)} size="sm" tone="plain" />
         </div>
       </div>
 

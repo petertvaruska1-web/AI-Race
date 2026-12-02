@@ -1,4 +1,5 @@
 import { type GroupId, PLAN_IDS } from "@airace/protocol";
+import { Readout } from "../bench/Readout.tsx";
 import { Bars } from "../components/Bars.tsx";
 import { DayChart } from "../components/charts/DayChart.tsx";
 import { Face } from "../components/Face.tsx";
@@ -43,16 +44,14 @@ export function GroupWindow({ entry, view, group: g }: WindowProps & { group: Gr
           testId="group-customers"
         />
         <div>
-          <p className="text-xs font-semibold uppercase tracking-wider text-muted">
-            Of those willing
-          </p>
-          <p className="font-display text-3xl font-bold">
-            {willing > 0 ? `${((100 * customers) / willing).toFixed(2)}%` : "0%"}
-          </p>
-          <p className="text-sm text-muted">of {aboutPeople(willing)} who would use an AI</p>
+          <Readout
+            label="Of those willing"
+            value={willing > 0 ? `${((100 * customers) / willing).toFixed(2)}%` : "0%"}
+          />
+          <p className="mt-1 text-sm text-muted">of {aboutPeople(willing)} who would use an AI</p>
         </div>
         <div>
-          <p className="text-xs font-semibold uppercase tracking-wider text-muted">Mood</p>
+          <p className="field-label">Mood</p>
           {sat === null ? (
             <p className="mt-2 text-sm text-muted">No AI of yours is on sale yet.</p>
           ) : (
@@ -104,10 +103,7 @@ export function GroupWindow({ entry, view, group: g }: WindowProps & { group: Gr
 
       {person && (
         <Section title="Someone in this group">
-          <div
-            data-testid="spotlight"
-            className="flex items-center gap-3 rounded-xl border border-border bg-surface-2/60 p-3"
-          >
+          <div data-testid="spotlight" className="inset flex items-center gap-3">
             <span
               aria-hidden="true"
               className="grid h-11 w-11 shrink-0 place-items-center rounded-full font-display text-lg font-bold text-on-brand"

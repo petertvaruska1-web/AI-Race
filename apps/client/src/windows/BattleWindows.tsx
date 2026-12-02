@@ -134,7 +134,7 @@ export function NewBattleWindow({
                 return (
                   <label
                     key={k}
-                    className={`flex items-start gap-2 rounded-lg border border-border p-2 text-sm ${skill === k ? "bg-brand-soft" : ""}`}
+                    className={`inset flex items-start gap-2 text-sm ${skill === k ? "inset--lit" : ""}`}
                   >
                     <input
                       type="radio"
@@ -268,7 +268,10 @@ export function BattleWindow({ entry, view, battleId }: WindowProps & { battleId
         <motion.p
           initial={{ scale: 1.6, opacity: 0, rotate: -8 }}
           animate={{ scale: 1, opacity: 1, rotate: -4 }}
-          className={`mb-4 inline-block rounded-xl border-4 px-4 py-1 font-display text-3xl font-black ${battle.outcome === "win" ? "border-good text-good" : battle.outcome === "loss" ? "border-danger text-danger" : "border-muted text-muted"}`}
+          className="stamp-mark battle-stamp mb-4"
+          data-tone={
+            battle.outcome === "win" ? "good" : battle.outcome === "loss" ? "bad" : "plain"
+          }
         >
           {outcome}
         </motion.p>

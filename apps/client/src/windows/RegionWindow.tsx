@@ -1,5 +1,6 @@
 import { GROUP_IDS, REGION_NAMES, REGION_PLACES, type RegionId } from "@airace/protocol";
 import { getBalance } from "@airace/sim";
+import { Readout } from "../bench/Readout.tsx";
 import { Bars } from "../components/Bars.tsx";
 import { Button } from "../components/Button.tsx";
 import { DayChart } from "../components/charts/DayChart.tsx";
@@ -43,14 +44,10 @@ export function RegionWindow({ entry, view, region }: WindowProps & { region: Re
           format={formatCount}
           testId="region-customers"
         />
-        <div>
-          <p className="text-xs font-semibold uppercase tracking-wider text-muted">
-            Of those willing
-          </p>
-          <p className="font-display text-3xl font-bold">
-            {willing > 0 ? `${((100 * customers) / willing).toFixed(2)}%` : "0%"}
-          </p>
-        </div>
+        <Readout
+          label="Of those willing"
+          value={willing > 0 ? `${((100 * customers) / willing).toFixed(2)}%` : "0%"}
+        />
         <Stat
           label="Paid this month"
           value={company.ledger.current.revenueByRegion[region]}

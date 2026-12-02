@@ -49,11 +49,8 @@ function MomentCard({ moment, title }: { moment: Moment; title: string }) {
         ? "var(--danger)"
         : "var(--brand-2)";
   return (
-    <article
-      className="rounded-xl border border-border bg-surface/60 p-4"
-      style={{ borderLeft: `3px solid ${color}` }}
-    >
-      <p className="text-[11px] font-semibold uppercase tracking-wider" style={{ color }}>
+    <article className="inset" style={{ borderLeft: `3px solid ${color}` }}>
+      <p className="field-label" style={{ color }}>
         {title}
       </p>
       <p className="mt-1 text-sm">
@@ -66,7 +63,7 @@ function MomentCard({ moment, title }: { moment: Moment; title: string }) {
       </p>
       <p className="player-text text-sm">{moment.question}</p>
       <p className="mt-2 text-xs text-muted">and it said:</p>
-      <blockquote className="player-text mt-1 rounded-lg bg-surface-2 p-3 text-sm">
+      <blockquote className="display player-text mt-1 text-sm">
         {moment.reply === "" ? (
           <span className="italic text-muted">(nothing at all)</span>
         ) : (
@@ -96,7 +93,7 @@ export function ReportWindow({ entry, view, month }: WindowProps & { month: stri
       <div className="grid items-center gap-6 sm:grid-cols-[auto_1fr]">
         <motion.div
           data-testid="grade"
-          className="grid h-28 w-28 place-items-center rounded-2xl border-4 font-display text-6xl font-bold"
+          className="stamp-mark report-grade"
           style={{ color: gradeColor(card.grade), borderColor: gradeColor(card.grade) }}
           initial={{ scale: 2.4, rotate: -20, opacity: 0 }}
           animate={{ scale: 1, rotate: -6, opacity: 1 }}
@@ -165,9 +162,7 @@ export function ReportWindow({ entry, view, month }: WindowProps & { month: stri
       )}
       {card.headline && (
         <Section title="The month's biggest story">
-          <p className="player-text rounded-xl border border-border bg-surface/40 px-4 py-3 font-display font-semibold">
-            {card.headline}
-          </p>
+          <p className="inset player-text font-semibold">{card.headline}</p>
         </Section>
       )}
     </WindowFrame>

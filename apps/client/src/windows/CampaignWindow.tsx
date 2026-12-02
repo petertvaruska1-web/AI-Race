@@ -1,6 +1,8 @@
 import { GROUP_IDS, type GroupId, REGION_IDS, REGION_NAMES, type RegionId } from "@airace/protocol";
 import { getBalance } from "@airace/sim";
 import { useState } from "react";
+import { PushButton } from "../bench/PushButton.tsx";
+import { Slider } from "../bench/Slider.tsx";
 import { Button } from "../components/Button.tsx";
 import { INPUT } from "../components/Field.tsx";
 import { formatCount, formatMoney } from "../format.ts";
@@ -46,9 +48,7 @@ export function CampaignWindow({ entry, view, region }: WindowProps & { region?:
     >
       <div className="grid gap-4 sm:grid-cols-2">
         <label className="block text-sm">
-          <span className="mb-1 block text-xs font-semibold uppercase tracking-wider text-muted">
-            Where
-          </span>
+          <span className="field-label">Where</span>
           <select
             aria-label="Where"
             className={INPUT}
@@ -64,9 +64,7 @@ export function CampaignWindow({ entry, view, region }: WindowProps & { region?:
           </select>
         </label>
         <label className="block text-sm">
-          <span className="mb-1 block text-xs font-semibold uppercase tracking-wider text-muted">
-            Who
-          </span>
+          <span className="field-label">Who</span>
           <select
             aria-label="Who"
             className={INPUT}
@@ -84,54 +82,52 @@ export function CampaignWindow({ entry, view, region }: WindowProps & { region?:
       </div>
 
       <div className="mt-5">
-        <p className="mb-1 text-xs font-semibold uppercase tracking-wider text-muted">
-          Budget a day
-        </p>
+        <p className="field-label">Budget a day</p>
         <div className="flex flex-wrap items-center gap-2">
           {PRESETS.map((p) => (
-            <button
+            <PushButton
               key={p}
-              type="button"
+              variant="quiet"
               aria-pressed={budget === p}
               onClick={() => setBudget(p)}
-              className={`rounded-md px-3 py-1 text-sm transition ${budget === p ? "bg-brand text-on-brand" : "bg-surface-2 text-muted hover:text-text"}`}
+              className="push--small"
             >
               {formatMoney(p)}
-            </button>
+            </PushButton>
           ))}
-          <input
-            type="range"
-            aria-label="Budget a day"
-            className="ml-2 flex-1 accent-[var(--brand)]"
-            min={c.budget.min}
-            max={c.budget.max}
-            step={100}
-            value={budget}
-            onChange={(e) => setBudget(Number(e.target.value))}
-          />
+          <span className="ml-2 flex-1">
+            <Slider
+              label="Budget a day"
+              showLabel={false}
+              min={c.budget.min}
+              max={c.budget.max}
+              step={100}
+              value={budget}
+              onChange={setBudget}
+            />
+          </span>
           <span className="tabular w-24 text-right font-semibold">{formatMoney(budget)}</span>
         </div>
       </div>
 
-      <label className="mt-5 block">
-        <span className="mb-1 block text-xs font-semibold uppercase tracking-wider text-muted">
-          How long
-        </span>
+      <div className="mt-5 block">
+        <span className="field-label">How long</span>
         <span className="flex items-center gap-3">
-          <input
-            type="range"
-            aria-label="Days"
-            className="flex-1 accent-[var(--brand)]"
-            min={c.days.min}
-            max={c.days.max}
-            value={days}
-            onChange={(e) => setDays(Number(e.target.value))}
-          />
+          <span className="flex-1">
+            <Slider
+              label="Days"
+              showLabel={false}
+              min={c.days.min}
+              max={c.days.max}
+              value={days}
+              onChange={setDays}
+            />
+          </span>
           <span className="tabular w-24 text-right font-semibold">{days} game days</span>
         </span>
-      </label>
+      </div>
 
-      <p className="mt-5 rounded-xl border border-border bg-surface-2/60 p-3 text-sm">
+      <p className="inset mt-5 text-sm">
         Reaches about {formatCount(Math.round(budget / c.costPerReach))} people a day ·{" "}
         {formatMoney(budget * days)} in total
       </p>

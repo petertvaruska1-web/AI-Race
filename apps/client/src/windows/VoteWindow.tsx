@@ -54,7 +54,7 @@ export function VoteWindow({ entry, view, battleId }: WindowProps & { battleId: 
                 {(["left", "right"] as const).map((side) => (
                   <div
                     key={side}
-                    className={`rounded-xl border p-3 ${ballot.picks[r.round] === side ? "border-brand bg-brand-soft" : "border-border"}`}
+                    className={`inset ${ballot.picks[r.round] === side ? "inset--lit" : ""}`}
                   >
                     <p className="mb-3 whitespace-pre-wrap text-sm">{r[side]}</p>
                     {total ? (

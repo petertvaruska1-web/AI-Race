@@ -1,6 +1,7 @@
 import { REGION_IDS, REGION_NAMES, type RegionId } from "@airace/protocol";
 import { getBalance } from "@airace/sim";
 import { useState } from "react";
+import { Readout } from "../bench/Readout.tsx";
 import { Button } from "../components/Button.tsx";
 import { Computers, perCustomer } from "../components/Computers.tsx";
 import { INPUT } from "../components/Field.tsx";
@@ -62,9 +63,7 @@ export function DataCenterWindow({ entry, view }: WindowProps) {
         <DataCenter3D built={1} color={lamp} size={210} label="A finished data center" />
       </div>
       <label className="block text-sm">
-        <span className="mb-1 block text-xs font-semibold uppercase tracking-wider text-muted">
-          Where
-        </span>
+        <span className="field-label">Where</span>
         <select
           aria-label="Where"
           className={INPUT}
@@ -78,10 +77,7 @@ export function DataCenterWindow({ entry, view }: WindowProps) {
           ))}
         </select>
       </label>
-      <div className="mt-5 flex items-baseline justify-between gap-3 rounded-xl border border-border bg-surface-2/60 p-4">
-        <span className="text-sm text-muted">It costs</span>
-        <span className="font-display text-3xl font-bold">{formatMoney(dc.cost)}</span>
-      </div>
+      <Readout label="It costs" value={formatMoney(dc.cost)} className="mt-5" />
       <dl className="mt-4 grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-sm">
         {facts.map(([k, v]) => (
           <div key={k} className="contents">
