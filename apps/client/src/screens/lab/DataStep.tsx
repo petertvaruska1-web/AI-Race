@@ -33,6 +33,7 @@ export function DataStep({
         weight="heavy"
         hint="It learns the patterns in whatever you give it, so the mix shapes what it becomes good at."
         className="lab-desk"
+        data-guide="reading"
       >
         <div className="lab-desk__channels">
           {catalog.datasets.map((d) => {

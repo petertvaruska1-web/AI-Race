@@ -723,3 +723,15 @@ def test_hit_limit_marks_replies_that_used_every_token(tiny_lm, tiny_tok):
     text, gen = tiny_lm.chat_generation([("user", "Hi")], max_new_tokens=2, temperature=0)
     assert text == tiny_lm.chat_reply([("user", "Hi")], max_new_tokens=2, temperature=0)
     assert gen.hit_limit
+
+
+def test_a_steps_numbers_reach_the_host_exactly_on_every_device():
+    assert lm_module.packing_dtype("cpu") == torch.float64
+    assert lm_module.packing_dtype(torch.device("cuda")) == torch.float64
+    assert lm_module.packing_dtype("mps") == torch.float32  # an Apple chip's GPU has no float64
+    ids = torch.tensor([0, 65_535, 12_345])
+    probs = torch.tensor([1e-30, 0.123456789, 1.0])  # float32, as the decoder makes them
+    for dtype in (torch.float32, torch.float64):
+        packed = torch.stack([ids.to(dtype), probs.to(dtype)]).tolist()
+        assert [int(t) for t in packed[0]] == ids.tolist()
+        assert packed[1] == probs.tolist()

@@ -31,7 +31,12 @@ test("a player founds a company, trains an AI, survives a reload and a restart, 
   expect(brand.trim()).toBe(EMBER);
 
   // 3. Open for business and start training with the defaults; pause at once so the run stays mid-way.
+  // The guide greets the new company (C46) and points to the AI Lab: the whole game below is
+  // played with it on, and it says its last line when the first customers arrive (step 11).
   await page.getByRole("button", { name: "Open for business" }).click();
+  const guide = page.getByRole("region", { name: "Guide", exact: true });
+  await expect(guide.getByText(/^Welcome! Your AI learns from what it reads\./)).toBeVisible();
+  await expect(guide.getByRole("button", { name: "Go to AI Lab" })).toBeVisible();
   await page.getByRole("link", { name: "AI Lab" }).click();
   await page.getByRole("button", { name: "Start training" }).click();
   await page.getByRole("button", { name: "Pause" }).click();
@@ -62,13 +67,19 @@ test("a player founds a company, trains an AI, survives a reload and a restart, 
   await expect(page.getByTestId("version-v1")).toHaveCount(1);
   await expect(page.getByText(CASH_AFTER_ONE_RUN)).toBeVisible();
 
-  // 8. Talk to it: the reply streams in.
+  // 8. Talk to it: the reply streams in. The tiny test model sometimes answers with nothing at
+  // all (each message draws its own seed, and its words are never rewritten, R1), so it gets up
+  // to three messages to say something.
   await page.getByRole("link", { name: "Playground" }).click();
-  await page.getByLabel("Your message").fill("Hello");
-  await page.getByRole("button", { name: "Send" }).click();
-  const reply = page.getByTestId("chat-log").getByRole("listitem").nth(1);
-  await expect(reply).not.toContainText("Thinking…", { timeout: 120_000 });
-  expect(((await reply.locator("p").textContent()) ?? "").length).toBeGreaterThan(0);
+  let said = "";
+  for (let i = 0; i < 3 && said.length === 0; i++) {
+    await page.getByLabel("Your message").fill("Hello");
+    await page.getByRole("button", { name: "Send" }).click();
+    const reply = page.getByTestId("chat-log").getByRole("listitem").nth(2 * i + 1);
+    await expect(reply).not.toContainText("Thinking…", { timeout: 120_000 });
+    said = ((await reply.locator("p").textContent()) ?? "").trim();
+  }
+  expect(said.length).toBeGreaterThan(0);
 
   // 9. Benchmarks: eight categories once it is scored.
   await page.getByRole("link", { name: "Benchmarks" }).click();
@@ -89,6 +100,10 @@ test("a player founds a company, trains an AI, survives a reload and a restart, 
   const customers = async () =>
     Number(((await page.getByTestId("customers").textContent()) ?? "").replace(/\D/g, ""));
   await expect.poll(customers, { timeout: 60_000 }).toBeGreaterThan(0);
+  // The guide's last line; closing it switches the guide off.
+  await expect(guide.getByText(/^Customers are arriving, and their posts quote/)).toBeVisible();
+  await guide.getByRole("button", { name: "Close the guide" }).click();
+  await expect(guide).toHaveCount(0);
   // The feed has it (a toast may show the same headline for a few seconds).
   const feed = page.getByRole("list", { name: "News and posts" });
   await expect(feed.getByText(/Ember Labs launches Spark/)).toBeVisible();
@@ -110,6 +125,9 @@ test("a player founds a company, trains an AI, survives a reload and a restart, 
   const before = await customers();
   await page.reload();
   await expect.poll(customers).toBeGreaterThanOrEqual(before);
+  // The guide stays off for this player.
+  await expect(page.getByRole("switch", { name: "Guide", exact: true })).not.toBeChecked();
+  await expect(guide).toHaveCount(0);
   await expect(feed.getByText(/Ember Labs launches Spark/)).toBeVisible();
   await expect(
     page.getByRole("list", { name: "News and posts" }).locator("blockquote").first(),

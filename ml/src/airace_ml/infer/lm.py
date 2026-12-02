@@ -155,6 +155,13 @@ def _sample(logits: Tensor, temperature: float, top_p: float, rng: torch.Generat
     return torch.where(sound[:, 0], pick, greedy)
 
 
+def packing_dtype(device: torch.device | str) -> torch.dtype:
+    """The dtype that carries a decoding step's token ids and probabilities to the host in one
+    trip: float64, or float32 on an Apple chip's GPU, which has no float64. Both hold a token id
+    (far below 2**24) and a float32 probability exactly, so the host gets the very same numbers."""
+    return torch.float32 if torch.device(device).type == "mps" else torch.float64
+
+
 class TorchLM:
     """A :class:`~airace_ml.model.transformer.Transformer` and its tokenizer behind
     :class:`LanguageModel`.
@@ -183,6 +190,7 @@ class TorchLM:
         else:
             model.to(device)
         self.device = device
+        self._packed = packing_dtype(device)
         self.model = model
         self.tok = tok
         self.batch_size = batch_size
@@ -467,8 +475,8 @@ class TorchLM:
             # Clamped so a probability stays in (0, 1] even if float32 underflows to zero.
             token_p = raw.gather(1, nxt[:, None])[:, 0].clamp_min(_FLOAT_TINY)
             top1 = raw.max(dim=-1).values
-            # One trip to the host for all three (a float64 holds a token id and a float32).
-            packed = torch.stack([nxt.double(), token_p.double(), top1.double()]).tolist()
+            # One trip to the host for all three (each holds a token id and a float32 exactly).
+            packed = torch.stack([t.to(self._packed) for t in (nxt, token_p, top1)]).tolist()
             nxt_l, token_p_l, top1_l = [int(t) for t in packed[0]], packed[1], packed[2]
             for i, gen in enumerate(gens):
                 if done[i]:

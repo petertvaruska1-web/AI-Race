@@ -76,7 +76,7 @@ export function Company({ view }: { view: WorldView }) {
     <div className="company-bench">
       <div className="company-bench__col">
         <Panel title="Customers">
-          <div className="lift relative -m-1.5 rounded-lg p-1.5">
+          <div className="lift relative -m-1.5 rounded-lg p-1.5" data-guide="customers">
             <Stat
               label="People using your AI"
               value={company.customers.total}
@@ -161,6 +161,7 @@ export function Company({ view }: { view: WorldView }) {
             variant="secondary"
             disabled={blocked !== null}
             title={blocked ?? undefined}
+            data-guide="launch"
             onClick={() => setLaunching(true)}
           >
             Launch

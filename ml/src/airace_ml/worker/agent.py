@@ -9,6 +9,7 @@ job whose result the server has not received yet, so the server keeps those leas
 
 import asyncio
 import logging
+import os
 import re
 import socket
 import threading
@@ -53,13 +54,18 @@ MAX_PARAMS = 85_000_000
 TRAIN_BASE_MB = 1000
 TRAIN_MB_PER_MILLION_PARAMS = 68
 OTHER_USE_MB = 500
+# An Apple chip's GPU trains in full precision (no bfloat16 there), so a run is taken to need twice
+# an NVIDIA card's memory, base and per parameter alike. An estimate until it is measured on a Mac.
+FULL_PRECISION_FACTOR = 2
 
 
-def max_params_for_vram(vram_mb: int) -> int:
+def max_params_for_vram(vram_mb: int, *, full_precision: bool = False) -> int:
     """The largest brain (in parameters) a graphics card of this memory trains with room to
-    spare; at least 1, since the game expects a positive number even of a card too small."""
-    room_mb = vram_mb - TRAIN_BASE_MB - OTHER_USE_MB
-    return max(1, min(MAX_PARAMS, room_mb * 1_000_000 // TRAIN_MB_PER_MILLION_PARAMS))
+    spare; at least 1, since the game expects a positive number even of a card too small.
+    ``full_precision``: the card trains in float32 (an Apple chip's GPU)."""
+    factor = FULL_PRECISION_FACTOR if full_precision else 1
+    room_mb = vram_mb - factor * TRAIN_BASE_MB - OTHER_USE_MB
+    return max(1, min(MAX_PARAMS, room_mb * 1_000_000 // (factor * TRAIN_MB_PER_MILLION_PARAMS)))
 
 CLOSE_UNAUTHORIZED = 4401
 MAX_MESSAGE_BYTES = 8 * 1024 * 1024
@@ -105,11 +111,30 @@ def _default_worker_id(device: str) -> str:
 
 
 def _vram_mb(device: str) -> int:
-    if device != "cuda":
-        return 0
+    """The memory a run may use: an NVIDIA card's own; on a Mac, the share of the memory it
+    shares between processor and GPU that macOS lets the GPU use; none on the CPU."""
+    if device == "cuda":
+        import torch
+
+        return int(torch.cuda.get_device_properties(0).total_memory // 2**20)
+    if device == "mps":
+        return _apple_gpu_mb()
+    return 0
+
+
+def _apple_gpu_mb() -> int:
     import torch
 
-    return int(torch.cuda.get_device_properties(0).total_memory // 2**20)
+    try:
+        return int(torch.mps.recommended_max_memory() // 2**20)
+    except (AttributeError, RuntimeError):
+        pass
+    # macOS usually lets the GPU use about two thirds of the Mac's memory.
+    try:
+        total = os.sysconf("SC_PAGE_SIZE") * os.sysconf("SC_PHYS_PAGES")
+    except (AttributeError, OSError, ValueError):
+        return 0
+    return int(total * 2 // 3 // 2**20)
 
 
 class WorkerAgent:
@@ -141,11 +166,14 @@ class WorkerAgent:
         self.heartbeat_s = heartbeat_s
         self.backoff_s = backoff_s
         vram = _vram_mb(device)
+        card = device in ("cuda", "mps")
         self.capabilities = Capabilities(
-            device="cuda" if device == "cuda" else "cpu",
+            device=device if card else "cpu",
             vram_mb=vram,
             # A GPU is bounded by its memory; the CPU by time.
-            max_params=MAX_PARAMS if device != "cuda" else max_params_for_vram(vram),
+            max_params=(
+                max_params_for_vram(vram, full_precision=device == "mps") if card else MAX_PARAMS
+            ),
             # The game's job types in their usual order, then any others (tests register some).
             job_types=tuple(
                 [t for t in JOB_TYPES if t in self.handlers]
@@ -153,7 +181,7 @@ class WorkerAgent:
             ),
             slots=self.slots,
             data_identity=data_identity(Path(data_root)),
-            gpu_name=gpu_name if gpu_name is not None else ("CPU" if device != "cuda" else "unknown"),
+            gpu_name=gpu_name if gpu_name is not None else ("unknown" if card else "CPU"),
             speed=speed,
             engine=ENGINE_VERSION,
         )

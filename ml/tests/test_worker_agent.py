@@ -210,3 +210,36 @@ def test_a_cards_memory_decides_the_largest_brain_it_trains():
     assert large <= max_params_for_vram(4096) < huge  # a Huge run peaks at 3.5 GB: too tight
     assert medium <= max_params_for_vram(2048) < large
     assert max_params_for_vram(1024) == 1  # too small for any brain, but still a positive number
+
+
+def test_an_apple_chip_counts_twice_the_memory_for_each_brain():
+    from airace_ml.model.shape import ModelShape
+    from airace_ml.worker.agent import max_params_for_vram
+
+    large, huge = (ModelShape(n, d, 512).param_count() for n, d in ((10, 384), (12, 512)))
+    # What macOS lets the GPU use on an 8 GB and a 16 GB Mac (about two thirds of the memory).
+    assert large <= max_params_for_vram(5461, full_precision=True) < huge
+    assert max_params_for_vram(10922, full_precision=True) >= huge
+    assert max_params_for_vram(2048, full_precision=True) == 1
+
+
+def test_a_mac_says_hello_with_its_apple_chip_and_the_memory_its_gpu_may_use(
+    tiny_data_root, monkeypatch
+):
+    import torch
+
+    from airace_ml.worker.agent import max_params_for_vram
+
+    monkeypatch.setattr(torch.mps, "recommended_max_memory", lambda: 10922 * 2**20, raising=False)
+    agent = WorkerAgent(
+        "ws://127.0.0.1:1/worker",
+        "t",
+        tiny_data_root,
+        device="mps",
+        handlers={"chat": echo},
+        gpu_name="Apple M2 Pro",
+    )
+    hello = agent.capabilities.to_wire()
+    assert hello["device"] == "mps" and hello["gpuName"] == "Apple M2 Pro"
+    assert hello["vramMb"] == 10922
+    assert hello["maxParams"] == max_params_for_vram(10922, full_precision=True)

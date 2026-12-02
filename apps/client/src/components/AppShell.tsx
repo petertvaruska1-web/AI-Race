@@ -1,7 +1,16 @@
 import type { WorldView } from "@airace/protocol";
 import { motion } from "motion/react";
-import { type ReactNode, useEffect } from "react";
+import {
+  type CSSProperties,
+  type ReactNode,
+  type RefObject,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 import { Lamp } from "../bench/Lamp.tsx";
+import { Guide, GuideSwitch } from "../guide/Guide.tsx";
 import { reducedMotion } from "../motion.ts";
 import type { Tab } from "../route.ts";
 import { useWindows } from "../store/windows.ts";
@@ -23,7 +32,7 @@ function Hazards({ view }: { view: WorldView }) {
   if (!offer && served >= 1) return null;
   const left = offer ? Math.max(0, offer.deadlineDay - view.world.day) : 0;
   return (
-    <div className="station-hazards">
+    <>
       {offer && (
         <div className="rescue-banner station-hazard module module--thin">
           <Lamp state="problem" label="Rescue needed" blink />
@@ -46,8 +55,33 @@ function Hazards({ view }: { view: WorldView }) {
           </button>
         </div>
       )}
-    </div>
+    </>
   );
+}
+
+/**
+ * Where notification slips print: under the warnings and the guide when they show, so a slip
+ * never hides their keys; null keeps the slips' own place under the strip.
+ */
+function useUnder(ref: RefObject<HTMLDivElement | null>) {
+  const [top, setTop] = useState<number | null>(null);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const measure = () => {
+      const r = el.getBoundingClientRect();
+      setTop(r.height > 0 ? Math.round(r.bottom + 10) : null);
+    };
+    measure();
+    const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(measure);
+    observer?.observe(el);
+    window.addEventListener("resize", measure);
+    return () => {
+      observer?.disconnect();
+      window.removeEventListener("resize", measure);
+    };
+  }, [ref]);
+  return { ref, top };
 }
 
 /**
@@ -72,14 +106,28 @@ export function AppShell({
     return closeAll;
   }, [tab, closeAll]);
   const still = reducedMotion();
+  const slipsTop = useUnder(useRef<HTMLDivElement>(null));
   return (
-    <div data-frame="station" className="station-frame">
+    <div
+      data-frame="station"
+      className="station-frame"
+      style={
+        slipsTop.top === null
+          ? undefined
+          : ({ "--slips-top": `${slipsTop.top}px` } as CSSProperties)
+      }
+    >
       <TopBar view={view} />
-      <Hazards view={view} />
+      {/* Under the strip: warnings that need the player, then the tutorial's guide. */}
+      <div ref={slipsTop.ref} className="station-hazards">
+        <Hazards view={view} />
+        <Guide view={view} tab={tab} />
+      </div>
       <aside className="station-column module">
         <SideNav worldId={view.world.id} tab={tab} />
         <div className="station-column__foot">
           <LighterGraphics />
+          <GuideSwitch userId={view.me.userId} />
         </div>
       </aside>
       <main className="station-bench">

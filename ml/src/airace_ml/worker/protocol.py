@@ -50,7 +50,7 @@ ServerMsg = WWelcome | Lease | Cancel
 
 @dataclass(frozen=True)
 class Capabilities:
-    device: Literal["cuda", "cpu"]
+    device: Literal["cuda", "mps", "cpu"]
     vram_mb: int
     max_params: int
     job_types: tuple[str, ...]

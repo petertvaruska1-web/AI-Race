@@ -6,6 +6,7 @@ import { StepDial } from "../../bench/StepDial.tsx";
 import { labLimit, NO_CARD, realMinutes } from "../../cards/Cards.tsx";
 import { lentToTraining } from "../../components/Computers.tsx";
 import { formatMoney, gameDays } from "../../format.ts";
+import { useGuide } from "../../guide/store.ts";
 import { useCards } from "../../store/cards.ts";
 import { useCatalog } from "../../store/catalog.ts";
 import { usePlan } from "../../store/plan.ts";
@@ -55,7 +56,11 @@ export function Lab({ view }: { view: WorldView }) {
         legend="Lab steps"
         steps={STEPS}
         value={step}
-        onChange={setStep}
+        onChange={(next) => {
+          setStep(next);
+          // The guide's first step is done once the player has looked past the reading.
+          if (next !== "data") useGuide.getState().mark(view.world.id, "labNext");
+        }}
         className="lab-bench__steps"
       />
       {planning && !catalog && (
@@ -167,7 +172,12 @@ function SummaryBar({ view, onStarted }: { view: WorldView; onStarted: () => voi
           </p>
         )}
       </div>
-      <PushButton onClick={start} disabled={busy || blocked !== null} title={blocked ?? undefined}>
+      <PushButton
+        onClick={start}
+        disabled={busy || blocked !== null}
+        title={blocked ?? undefined}
+        data-guide="start-training"
+      >
         Start training
       </PushButton>
     </div>

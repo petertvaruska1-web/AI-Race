@@ -63,6 +63,24 @@ describe("downloading the helper from the game", () => {
     expect(text.split("\r\n").length).toBeGreaterThan(3); // Windows line ends
   });
 
+  it("gives a Mac its setup script, with the game's address and the player's key, by that key", async () => {
+    server = await startTestServer({ dataRoot: dataRoot(), catalogPath: SAMPLE_CATALOG });
+    expect((await fetch(`${server.url}/helper/setup.sh`)).status).toBe(401);
+    const ana = await createGuest(server, "Ana");
+    const key = await keyOf(server, ana.cookie);
+    const res = await fetch(`${server.url}/helper/setup.sh`, {
+      headers: { authorization: `Bearer ${key}` },
+    });
+    expect(res.status).toBe(200);
+    const text = await res.text();
+    expect(text.startsWith("#!/bin/sh\n")).toBe(true);
+    expect(text).toContain(`GAME_URL='${server.ctx.opts.publicUrl.replace(/\/+$/, "")}'`);
+    expect(text).toContain(`KEY='${key}'`);
+    expect(text).not.toContain("{{");
+    expect(text).not.toContain("\r"); // a shell script with Windows line ends does not run
+    expect(text).toContain("airace-helper");
+  });
+
   it("lists the game's data with checksums and serves it, ranges included, to a helper key", async () => {
     const root = dataRoot();
     server = await startTestServer({ dataRoot: root, catalogPath: SAMPLE_CATALOG });

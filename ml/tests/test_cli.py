@@ -494,6 +494,13 @@ def test_asking_for_a_gpu_that_is_not_there_is_a_plain_error(trained, tiny_data_
     assert code == 2 and "--device cuda" in err and "no GPU" in err
 
 
+@pytest.mark.skipif(torch.backends.mps.is_available(), reason="this machine has an Apple chip")
+def test_asking_for_an_apple_chip_that_is_not_there_is_a_plain_error(trained, tiny_data_root):
+    argv = ["fingerprint", "--model", str(trained.dir), "--data-root", str(tiny_data_root)]
+    code, _, err = _run([*argv, "--device", "mps"])
+    assert code == 2 and "--device mps" in err and "no Apple chip GPU" in err
+
+
 def test_usage_errors_return_2_and_never_exit():
     for argv in (
         [],

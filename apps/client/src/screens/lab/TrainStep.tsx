@@ -220,7 +220,7 @@ function RunPanel({ view, run }: { view: WorldView; run: RunView }) {
           </Display>
         </Module>
       </div>
-      <div className="lab-train__charts">
+      <div className="lab-train__charts" data-guide="training">
         <ChartPanel
           title="How wrong its guesses are"
           hint="It reads by guessing the next word. Falling means it is learning."

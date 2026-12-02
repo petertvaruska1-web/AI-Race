@@ -4,11 +4,15 @@ A PC that goes to sleep for idleness in the middle of a training run stops the r
 once lost hours this way, and a friend's helper would drop out of a shared world). While a
 :func:`stay_awake` block runs, Windows is told that the system is needed, exactly as a video
 player does: the screen may still turn off, the user can still put the PC to sleep by hand, and
-nothing about the PC's power settings is changed. On other systems it does nothing.
+nothing about the PC's power settings is changed. A Mac is told the same through its own
+``caffeinate`` tool, which also lets go if the work's process ends. On other systems it does
+nothing.
 """
 
 import contextlib
 import logging
+import os
+import subprocess
 import sys
 import threading
 from collections.abc import Iterator
@@ -21,15 +25,34 @@ ES_CONTINUOUS = 0x80000000
 ES_SYSTEM_REQUIRED = 0x00000001
 
 _depth = threading.local()
+_caffeinate = threading.local()
 
 
 def _set_state(flags: int) -> None:
-    """Tells Windows what this thread needs of the system; nothing elsewhere."""
-    if sys.platform != "win32":
-        return
-    import ctypes
+    """Tells Windows or macOS what this thread needs of the system; nothing elsewhere."""
+    if sys.platform == "win32":
+        import ctypes
 
-    ctypes.windll.kernel32.SetThreadExecutionState(ctypes.c_uint(flags))
+        ctypes.windll.kernel32.SetThreadExecutionState(ctypes.c_uint(flags))
+    elif sys.platform == "darwin":
+        _mac_state(bool(flags & ES_SYSTEM_REQUIRED))
+
+
+def _mac_state(needed: bool) -> None:
+    """While needed, this thread holds a ``caffeinate -i`` (no sleep for idleness) that ends with
+    this process at the latest."""
+    held = getattr(_caffeinate, "proc", None)
+    if needed and held is None:
+        _caffeinate.proc = subprocess.Popen(
+            ["caffeinate", "-i", "-w", str(os.getpid())],
+            stdin=subprocess.DEVNULL,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+        )
+    elif not needed and held is not None:
+        _caffeinate.proc = None
+        held.terminate()
+        held.wait(timeout=5)
 
 
 @contextlib.contextmanager
@@ -55,5 +78,5 @@ def stay_awake() -> Iterator[None]:
 def _request(flags: int) -> None:
     try:
         _set_state(flags)
-    except Exception:  # an odd Windows build: the work matters more than the request
+    except Exception:  # an odd system: the work matters more than the request
         log.debug("could not tell the system to stay awake", exc_info=True)

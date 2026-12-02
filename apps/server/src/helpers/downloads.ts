@@ -36,7 +36,9 @@ async function helperUser(ctx: AppContext, req: FastifyRequest): Promise<string 
  * What a friend's PC downloads from the host to become a helper (Stage 2): a setup file made for
  * them (`/helper/setup.cmd`, with the game's address and their key), its script, the helper's
  * code (`/helper/ml.zip`, packed by `npm run host`) and the game's data with a checksummed
- * manifest. Only for players: a session or a helper key. Server files are never reachable.
+ * manifest. A Mac gets its setup as one script (`/helper/setup.sh`, the address and key filled
+ * in), which the game's Terminal line fetches with the key. Only for players: a session or a
+ * helper key. Server files are never reachable.
  */
 export function registerHelperDownloads(app: FastifyInstance, ctx: AppContext): void {
   const root = ctx.opts.dataRoot ? resolve(ctx.opts.dataRoot) : null;
@@ -60,6 +62,15 @@ export function registerHelperDownloads(app: FastifyInstance, ctx: AppContext): 
         .header("content-type", "application/octet-stream")
         .header("content-disposition", 'attachment; filename="AI Race Helper setup.cmd"')
         .send(body);
+    });
+
+    scope.get("/helper/setup.sh", async (req, reply) => {
+      const userId = (await helperUser(ctx, req)) as string;
+      const body = readFileSync(join(HELPER_TOOLS, "setup.sh"), "utf8")
+        .replaceAll("{{URL}}", ctx.opts.publicUrl.replace(/\/+$/, ""))
+        .replaceAll("{{KEY}}", await helperKeyFor(ctx, userId))
+        .replace(/\r\n/g, "\n");
+      return reply.header("content-type", "text/plain; charset=utf-8").send(body);
     });
 
     scope.get("/helper/setup.ps1", async (_req, reply) =>

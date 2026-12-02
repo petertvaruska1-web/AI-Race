@@ -65,3 +65,31 @@ def test_a_refused_request_never_fails_the_work(monkeypatch):
 def test_the_real_request_works_on_this_system():
     with stay_awake():  # Windows: the real call; elsewhere: nothing
         pass
+
+
+def test_a_mac_holds_caffeinate_while_the_block_runs(monkeypatch):
+    started: list = []
+
+    class FakeCaffeinate:
+        def __init__(self, args, **kwargs):
+            self.args = args
+            self.ended = False
+            started.append(self)
+
+        def terminate(self):
+            self.ended = True
+
+        def wait(self, timeout=None):
+            return 0
+
+    monkeypatch.setattr(awake.sys, "platform", "darwin")
+    monkeypatch.setattr(awake.subprocess, "Popen", FakeCaffeinate)
+    with stay_awake():
+        with stay_awake():
+            pass
+        assert len(started) == 1 and not started[0].ended
+        assert started[0].args[:3] == ["caffeinate", "-i", "-w"]  # it ends with this process
+    assert started[0].ended
+    with stay_awake():
+        pass
+    assert len(started) == 2 and started[1].ended

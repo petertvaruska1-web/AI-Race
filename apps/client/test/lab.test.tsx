@@ -248,7 +248,7 @@ describe("the Lab's summary plate and the corners", () => {
     const { container: toasts } = render(<Toasts view={viewOf(runningWorld("balance-v2"))} />);
     const slips = toasts.firstElementChild as HTMLElement;
     expect(slips.style.bottom).toBe("");
-    expect(slips.className).toContain("top-[100px]");
+    expect(slips.className).toContain("top-[var(--slips-top,100px)]");
     const { container: chat } = render(<WorldChat view={viewOf(runningWorld("balance-v2"))} />);
     const intercom = chat.firstElementChild as HTMLElement;
     expect(intercom.style.bottom).toBe("");

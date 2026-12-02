@@ -41,8 +41,13 @@ firewall: allow it on private networks.
    AI libraries (about 3 GB) and downloads the game's data (about 750 MB: the training text, the
    judge and the word index; rival AIs come one at a time when needed). Later it only fetches
    what changed.
+   **On a Mac**, the same window shows one line instead: the friend opens Terminal, pastes it and
+   presses Return (a Copy key copies it). It sets up the same helper (the AI libraries are under
+   1 GB there) and an "AI Race Helper" app that the game's button opens. It needs a Mac with an
+   Apple chip (M1 or later) and macOS 14 or later. (Not yet tried on a real Mac: ADR 0012.)
 4. Presses **Connect your computer** again whenever they play: the browser asks to open the
-   helper, which then trains their AIs on their own graphics card.
+   helper, which then trains their AIs on their own graphics card (on a Mac, its Apple chip; the
+   first time the Mac also asks whether the helper may use Terminal).
 
 Without a graphics card the helper uses the processor: it works, slowly.
 
@@ -58,7 +63,7 @@ Chosen when a world is made, and fixed for that world:
 
 ## Privacy
 
-Friends only ever see what the game shows them. Their setup file holds their own helper key:
+Friends only ever see what the game shows them. Their setup file (or a Mac's Terminal line) holds their own helper key:
 it lets their helper work for them in your games. If a key leaks, the game can make a new one.
 
 ## For checks (technical)

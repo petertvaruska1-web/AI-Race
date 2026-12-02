@@ -303,7 +303,7 @@ export function Toasts({ view }: { view: WorldView }) {
   }, [toasts, tick]);
 
   return (
-    <div className="pointer-events-none fixed top-[100px] right-6 z-30 flex w-80 max-w-[calc(100vw-2rem)] flex-col gap-2.5">
+    <div className="pointer-events-none fixed top-[var(--slips-top,100px)] right-6 z-30 flex w-80 max-w-[calc(100vw-2rem)] flex-col gap-2.5">
       <AnimatePresence initial={false}>
         {slipTurn(toasts, shownAt.current, 0).visible.map((t) => (
           <motion.div

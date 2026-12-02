@@ -1,6 +1,12 @@
-# Next steps: read this first (written 2026-11-23, updated 2026-11-24 after the release)
+# Next steps: read this first (written 2026-11-23, updated 2026-12-02: ready for the public)
 
 This file holds what a new session needs and must not depend on any earlier chat. Branch: `m2-two-friends` (the working line; never force-push it, never merge it into `m1-it-learns` unless the owner asks). Project rules: `CLAUDE.md`. The owner is not technical: no technical questions or option menus; decide, record, proceed.
+
+## Now: ready for the public (the owner's request of 2026-12-02)
+The owner: the main game is finished ("it can be improved but the main game works as it should"); make it ready to be published and played by the public, keeping every system and mechanic. Their goals: one clean, polished game ("either one file or any other approach you reason to be the most efficient"; today it "feels like a lot of complex systems ran on my pc through the browser"); hand it over to a publisher (they don't want the legal side of a game that runs on players' hardware); present it to AI institutions, preferably Anthropic, for feedback, support and possible collaboration, not money. Sound comes later (the owner leads it, C47).
+1. ~~**The tutorial and the Mac helper**, quickly, with no brainstorm (the owner's words).~~ **Done 2026-12-02** (ADR 0012, progress log): the guide (spec 2026-11-04 §7, C46) and a helper for Macs with an Apple chip. The Mac helper is not yet tried on a real Mac: ask the owner whether they or a friend have one, and watch what ADR 0012 §2 lists.
+2. **Next: brainstorm the rest with the brainstorming skill, one at a time:** (a) the one clean game (Claude's leaning: a desktop app that bundles the server, the web app and the helper, so a player installs one thing), (b) the publisher handover pack (the ultimate game document, a legal and license inventory, the technical handover), (c) the presentation to Anthropic. Sign-in, public servers and moderation at scale are the publisher's operation: documented for them, not built as the owner's own.
+3. Claude read "the main game is finished" as the owner's approval of the look redesign (said to the owner, not contradicted), and proposed writing the ultimate game document after the release work, so it describes the published game.
 
 ## The order the owner set
 1. ~~**The release (plan C).**~~ **Done 2026-11-24** (plan `docs/superpowers/plans/2026-11-24-next-level-c-release.md`, ADR 0010 section 8, owner's notes `docs/reports/2026-11-24-release-notes.md`).

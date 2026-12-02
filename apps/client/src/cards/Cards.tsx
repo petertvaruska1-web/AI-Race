@@ -1,6 +1,7 @@
 import type { WorldView } from "@airace/protocol";
 import { type Balance, getBalance, paramCount } from "@airace/sim";
 import { useEffect, useState } from "react";
+import { PushButton } from "../bench/PushButton.tsx";
 import { Panel } from "../components/Panel.tsx";
 import { api } from "../net/api.ts";
 import {
@@ -100,6 +101,7 @@ export function CardsChip({ view }: { view: WorldView }) {
       type="button"
       aria-label={label}
       title={label}
+      data-guide="connect-computer"
       onClick={(e) => open({ kind: "cards" }, e.currentTarget)}
       className={`push push--quiet push--small max-w-[200px] shrink ${mine ? "" : "text-brand"}`}
     >
@@ -123,10 +125,23 @@ function memory(vramMb: number): string {
   return vramMb > 0 ? `${Math.round(vramMb / 1024)} GB` : "";
 }
 
+/** Whether this browser runs on a Mac, whose helper is set up from Terminal, not a setup file. */
+export function onMac(): boolean {
+  const nav = navigator as Navigator & { userAgentData?: { platform?: string } };
+  return /mac/i.test(nav.userAgentData?.platform || navigator.platform || navigator.userAgent);
+}
+
+/** The Terminal line that sets up a Mac's helper: it fetches the setup with the player's key. */
+export function macSetupLine(origin: string, key: string): string {
+  return `curl -fsSL -H "Authorization: Bearer ${key}" "${origin}/helper/setup.sh" | sh`;
+}
+
 /** Every player's cards, Fair mode's shared count, and your own helper's buttons. */
 export function CardsPanel({ view }: { view: WorldView }) {
   const cards = useCards((s) => s.cards) ?? [];
   const [key, setKey] = useState<string | null>(null);
+  const [mac, setMac] = useState(onMac);
+  const [copied, setCopied] = useState(false);
   useEffect(() => {
     api
       .helperKey()
@@ -139,6 +154,16 @@ export function CardsPanel({ view }: { view: WorldView }) {
   const connect = key
     ? `airace-helper://connect?url=${encodeURIComponent(location.origin)}&key=${encodeURIComponent(key)}`
     : null;
+  const line = key ? macSetupLine(location.origin, key) : null;
+  async function copy() {
+    if (!line) return;
+    try {
+      await navigator.clipboard.writeText(line);
+      setCopied(true);
+    } catch {
+      setCopied(false);
+    }
+  }
   return (
     <div className="space-y-4">
       {view.world.fairMode && (
@@ -174,20 +199,62 @@ export function CardsPanel({ view }: { view: WorldView }) {
           </li>
         ))}
       </ul>
-      <Panel title="Your computer" hint="The helper lets this PC train and run your company's AIs.">
-        <ol className="mb-3 list-decimal space-y-1 pl-5 text-sm text-muted">
-          <li>Get the helper and run it once (about 15 minutes the first time).</li>
-          <li>Then press Connect your computer whenever you play.</li>
-        </ol>
-        <div className="flex flex-wrap gap-3">
-          <a className="push push--secondary" href="/helper/setup.cmd">
-            Get the helper
-          </a>
+      <Panel
+        title="Your computer"
+        hint="The helper lets this computer train and run your company's AIs."
+      >
+        {mac ? (
+          <>
+            <ol className="mb-3 list-decimal space-y-1 pl-5 text-sm text-muted">
+              <li>Open Terminal: press Command and Space, type Terminal, press Return.</li>
+              <li>Paste this line there and press Return (about 15 minutes the first time).</li>
+              <li>Then press Connect your computer whenever you play.</li>
+            </ol>
+            {line && (
+              <div className="mb-3 flex items-center gap-3">
+                <code
+                  data-testid="mac-setup-line"
+                  className="min-w-0 flex-1 select-all break-all rounded bg-black/30 px-2 py-1 text-xs"
+                >
+                  {line}
+                </code>
+                <PushButton variant="secondary" className="push--small" onClick={copy}>
+                  {copied ? "Copied" : "Copy"}
+                </PushButton>
+              </div>
+            )}
+            <p className="mb-3 text-xs text-muted">
+              For a Mac with an Apple chip (M1 or later) and macOS 14 or later. The line holds your
+              own helper key: don't share it.
+            </p>
+          </>
+        ) : (
+          <ol className="mb-3 list-decimal space-y-1 pl-5 text-sm text-muted">
+            <li>Get the helper and run it once (about 15 minutes the first time).</li>
+            <li>Then press Connect your computer whenever you play.</li>
+          </ol>
+        )}
+        <div className="flex flex-wrap items-center gap-3">
+          {!mac && (
+            <a className="push push--secondary" href="/helper/setup.cmd">
+              Get the helper
+            </a>
+          )}
           {connect && (
             <a className="push push--primary" href={connect}>
               Connect your computer
             </a>
           )}
+          <button
+            type="button"
+            className="text-sm text-muted underline"
+            onClick={() => {
+              setMac(!mac);
+              setCopied(false);
+            }}
+          >
+            {mac ? "Setting up a Windows PC?" : "Setting up a Mac?"}
+          </button>
         </div>
       </Panel>
     </div>

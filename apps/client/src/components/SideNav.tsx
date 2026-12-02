@@ -44,6 +44,7 @@ export function SideNav({ worldId, tab }: { worldId: string; tab: Tab }) {
             <li key={s.id}>
               <a
                 href={`#/w/${worldId}/${s.id}`}
+                data-guide={`station-${s.id}`}
                 aria-current={open ? "page" : undefined}
                 className={`station-link ${open ? "station-link--open" : ""}`}
               >

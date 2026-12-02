@@ -43,3 +43,21 @@ def test_the_yardstick_is_its_own_folder_once_the_release_made_one(tmp_path):
     assert paths.yardstick_root(tmp_path) == tmp_path  # a folder without text is not one
     (tmp_path / "yardstick" / "corpus").mkdir()
     assert paths.yardstick_root(tmp_path) == tmp_path / "yardstick"
+
+
+def test_pick_device_takes_an_apple_chip_when_there_is_no_nvidia_card(monkeypatch):
+    import torch
+
+    monkeypatch.delenv("AIRACE_DEVICE", raising=False)
+    monkeypatch.setattr(torch.cuda, "is_available", lambda: False)
+    monkeypatch.setattr(torch.backends.mps, "is_available", lambda: True)
+    assert pick_device().type == "mps"
+    assert pick_device("auto").type == "mps" and pick_device("mps").type == "mps"
+    assert pick_device("cpu").type == "cpu"
+    assert pick_device("cuda").type == "cpu"  # the kind asked for is missing
+    monkeypatch.setattr(torch.cuda, "is_available", lambda: True)
+    assert pick_device().type == "cuda"  # an NVIDIA card comes first
+    assert pick_device("mps").type == "mps"
+    monkeypatch.setattr(torch.backends.mps, "is_available", lambda: False)
+    monkeypatch.setattr(torch.cuda, "is_available", lambda: False)
+    assert pick_device().type == "cpu"

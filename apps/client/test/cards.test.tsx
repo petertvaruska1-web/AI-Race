@@ -112,6 +112,33 @@ describe("the cards window", () => {
     );
   });
 
+  it("on a Mac, gives the Terminal line with the player's key; a Windows PC can still get its file", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => new Response(JSON.stringify({ key: "u1.secretsig" }), { status: 200 })),
+    );
+    const platform = vi.spyOn(navigator, "platform", "get").mockReturnValue("MacIntel");
+    const writeText = vi.fn(async (_text: string) => {});
+    Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
+    cardsAre([card({ online: false, gpuName: null })], { maxBrain: null, tokensPerSecond: 0 });
+    render(<CardsPanel view={viewOf(runningWorld("balance-v2"))} />);
+    const line = await screen.findByTestId("mac-setup-line");
+    expect(line.textContent).toBe(
+      `curl -fsSL -H "Authorization: Bearer u1.secretsig" "${location.origin}/helper/setup.sh" | sh`,
+    );
+    expect(screen.queryByRole("link", { name: "Get the helper" })).toBeNull();
+    expect(screen.getByRole("link", { name: "Connect your computer" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Copy" }));
+    await waitFor(() => expect(screen.getByRole("button", { name: "Copied" })).toBeTruthy());
+    expect(writeText).toHaveBeenCalledWith(line.textContent);
+    fireEvent.click(screen.getByRole("button", { name: "Setting up a Windows PC?" }));
+    expect(screen.getByRole("link", { name: "Get the helper" }).getAttribute("href")).toBe(
+      "/helper/setup.cmd",
+    );
+    expect(screen.queryByTestId("mac-setup-line")).toBeNull();
+    platform.mockRestore();
+  });
+
   it("shows another player's card by name and speed, never a key; Fair mode shows the pool", async () => {
     vi.stubGlobal(
       "fetch",

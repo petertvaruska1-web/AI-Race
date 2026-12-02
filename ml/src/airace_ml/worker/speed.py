@@ -7,6 +7,7 @@ once per device and remembered, so a restart doesn't repeat the test.
 """
 
 import json
+import subprocess
 import time
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
@@ -23,10 +24,36 @@ SPEED_FILE = "speed.json"
 
 
 def gpu_name(device: torch.device) -> str:
-    """The graphics card's name, or "CPU" when the helper runs on the processor."""
+    """The graphics card's name ("Apple M2 Pro" on a Mac), or "CPU" when the helper runs on the
+    processor."""
     if device.type == "cuda":
         return torch.cuda.get_device_name(device)
+    if device.type == "mps":
+        return apple_chip_name()
     return "CPU"
+
+
+def apple_chip_name() -> str:
+    """The Mac's chip as the system names it ("Apple M2 Pro"), or "Apple GPU" if it won't say."""
+    try:
+        out = subprocess.run(
+            ["sysctl", "-n", "machdep.cpu.brand_string"],
+            capture_output=True,
+            text=True,
+            timeout=5,
+            check=False,
+        )
+    except (OSError, subprocess.SubprocessError):
+        return "Apple GPU"
+    return out.stdout.strip() or "Apple GPU"
+
+
+def _wait_for(device: torch.device) -> None:
+    """Waits until the card has done the work queued on it, so the clock times the work."""
+    if device.type == "cuda":
+        torch.cuda.synchronize(device)
+    elif device.type == "mps":
+        torch.mps.synchronize()
 
 
 def _step(model: Transformer, opt: torch.optim.Optimizer, device: torch.device) -> int:
@@ -59,14 +86,12 @@ def measure_speed(
     model = Transformer(REFERENCE_SHAPE).to(device)
     opt = torch.optim.AdamW(model.parameters(), lr=1e-3)
     _step(model, opt, device)  # warm-up: kernels, allocations
-    if device.type == "cuda":
-        torch.cuda.synchronize(device)
+    _wait_for(device)
     tokens = 0
     start = time.perf_counter()
     while True:
         tokens += _step(model, opt, device)
-        if device.type == "cuda":
-            torch.cuda.synchronize(device)
+        _wait_for(device)
         elapsed = time.perf_counter() - start
         if elapsed >= seconds:
             break

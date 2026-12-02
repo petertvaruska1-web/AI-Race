@@ -12,7 +12,8 @@
         [--timing]
 
 Every command also takes ``--data-root PATH`` (default: ``AIRACE_DATA`` or ``<repo>/data``) and
-``--device {cpu,cuda}`` (default: the GPU when there is one). ``build-judge``, ``bench`` and
+``--device {cpu,cuda,mps}`` (default: the GPU when there is one, an NVIDIA card's or an Apple
+chip's). ``build-judge``, ``bench`` and
 ``chat`` say which device they use before they start. ``build-judge`` and a full ``gate`` take
 days on the CPU, so they refuse to fall back to it when there is no usable GPU (exit 2) unless
 ``--device cpu`` or ``AIRACE_DEVICE=cpu`` asks for it; ``gate --quick`` may use the CPU.
@@ -57,7 +58,7 @@ from airace_ml.catalog import write_catalog
 from airace_ml.console import use_utf8_output as _use_utf8_output
 from airace_ml.data.identity import data_identity
 from airace_ml.data.sampler import MixtureError
-from airace_ml.device import pick_device
+from airace_ml.device import mps_available, pick_device
 from airace_ml.evals.judge import Judge, JudgeBuildError, build_judge, check_judge_provenance
 from airace_ml.evals.novelty import NoveltyIndex, build_novelty_index, check_index_provenance
 from airace_ml.evals.scoring import BenchReport
@@ -223,9 +224,10 @@ def _parser() -> argparse.ArgumentParser:
     )
     common.add_argument(
         "--device",
-        choices=("cpu", "cuda", "auto"),
-        help="where to compute (default and auto: the GPU when there is one; build-judge and "
-        "the full gate then need --device cpu to run on the CPU)",
+        choices=("cpu", "cuda", "mps", "auto"),
+        help="where to compute (default and auto: the GPU when there is one, an NVIDIA card "
+        "(cuda) or an Apple chip's (mps); build-judge and the full gate then need --device cpu "
+        "to run on the CPU)",
     )
 
     def add(name: str, run, help: str, hint: str = "") -> argparse.ArgumentParser:
@@ -501,6 +503,11 @@ def _device(args: argparse.Namespace) -> torch.device:
             "--device cuda was asked for, but this computer has no GPU that can be used. "
             "Leave --device out to use whatever is available, or pass --device cpu."
         )
+    if args.device == "mps" and not mps_available():
+        raise _UsageError(
+            "--device mps was asked for, but this computer has no Apple chip GPU that can be "
+            "used. Leave --device out to use whatever is available, or pass --device cpu."
+        )
     return pick_device(args.device)
 
 
@@ -520,6 +527,8 @@ def _announce_device(args: argparse.Namespace, device: torch.device) -> None:
         except (RuntimeError, AssertionError):  # torch's way of saying it cannot ask the driver
             name = ""
         line = f"using the GPU ({name})" if name else "using the GPU"
+    elif device.type == "mps":
+        line = "using the Apple chip's GPU"
     elif _asked_for_cpu(args):
         line = "using the CPU"
     else:

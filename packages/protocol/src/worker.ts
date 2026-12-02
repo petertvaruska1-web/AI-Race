@@ -41,7 +41,8 @@ export const JobId = z.uuid();
 export const TRAINING_ENGINE = 3;
 
 export const WorkerCapabilities = z.object({
-  device: z.enum(["cuda", "cpu"]),
+  /** An NVIDIA card, an Apple chip's GPU (a Mac), or the processor. */
+  device: z.enum(["cuda", "mps", "cpu"]),
   vramMb: z.number().int().min(0),
   maxParams: z.number().int().positive(),
   /** The graphics card's name ("CPU" without one); older helpers don't say. */

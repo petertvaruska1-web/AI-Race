@@ -7,6 +7,7 @@ import { ChatLog, type ChatMessage } from "../components/ChatLog.tsx";
 import { Toggle } from "../components/Toggle.tsx";
 import { sharedAis } from "../friends.ts";
 import { Games } from "../games/Games.tsx";
+import { useGuide } from "../guide/store.ts";
 import { rivalAis } from "../rivals.ts";
 import { go } from "../route.ts";
 import { usePlayground } from "../store/playground.ts";
@@ -129,6 +130,7 @@ export function Playground({ view }: { view: WorldView }) {
       setFailure(r.reason);
       return;
     }
+    useGuide.getState().mark(worldId, "chatSent");
     const id = (r.data as { threadId?: string } | undefined)?.threadId ?? null;
     if (id && id !== threadId) {
       setThreadId(id);
@@ -350,7 +352,7 @@ export function Playground({ view }: { view: WorldView }) {
               )}
             </div>
           )}
-          <form onSubmit={submit} className="play-type">
+          <form onSubmit={submit} className="play-type" data-guide="chat-input">
             <textarea
               className="display-input play-type__input"
               aria-label="Your message"
