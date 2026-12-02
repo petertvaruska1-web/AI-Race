@@ -73,6 +73,18 @@ describe("the join link", () => {
     expect(calls.at(-1)).toEqual({ path: "/api/worlds/join", body: { code: "ABC123" } });
   });
 
+  it("joins when Enter is pressed in the code display", async () => {
+    mockFetch({
+      "/api/worlds/invite/ABC123": [200, FAIR_WORLD],
+      "/api/worlds/join": [200, { worldId: "w1" }],
+    });
+    const onJoined = vi.fn();
+    render(<Join code="ABC123" me={ME} onSignedIn={vi.fn()} onJoined={onJoined} />);
+    expect(await screen.findByText("Friday night")).toBeTruthy();
+    fireEvent.submit(screen.getByLabelText("Invite code"));
+    await waitFor(() => expect(onJoined).toHaveBeenCalledWith("w1"));
+  });
+
   it("shows why a world can't be joined", async () => {
     mockFetch({
       "/api/worlds/invite/ABC123": [200, { ...FAIR_WORLD, fairMode: false }],

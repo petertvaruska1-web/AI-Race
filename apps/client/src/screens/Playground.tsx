@@ -8,6 +8,7 @@ import { Toggle } from "../components/Toggle.tsx";
 import { sharedAis } from "../friends.ts";
 import { Games } from "../games/Games.tsx";
 import { rivalAis } from "../rivals.ts";
+import { go } from "../route.ts";
 import { usePlayground } from "../store/playground.ts";
 import { useSocket } from "../store/session.ts";
 import { InterviewMode } from "../surprises/Interview.tsx";
@@ -149,7 +150,18 @@ export function Playground({ view }: { view: WorldView }) {
     setThreadId(t.id);
   }
 
-  if (!version) return <p className="text-muted">Train your first AI to talk to it here.</p>;
+  if (!version)
+    return (
+      <Module label="Playground" weight="thin">
+        <p className="module__hint">Train your first AI to talk to it here.</p>
+        <PushButton
+          className="mt-3"
+          onClick={() => go({ screen: "world", worldId: view.world.id, tab: "lab" })}
+        >
+          Open the AI Lab
+        </PushButton>
+      </Module>
+    );
   const tooLong = draft.length > MAX_CHARS;
   const mine = threads.filter((t) => t.versionId === version.id);
   // Games are played with your own AIs (a rival's only as an opponent).

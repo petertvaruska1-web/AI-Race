@@ -76,42 +76,50 @@ export function Join({
   return (
     <main className="door-frame door-frame--join">
       <Module weight="heavy" label="Join a friend" className="join-bench">
-        <Keypad
-          label="Invite code"
-          alphabet={INVITE_ALPHABET}
-          value={typed}
-          maxLength={INVITE_LENGTH}
-          onChange={setTyped}
-        />
-        {info && (
-          <section aria-label="The world" className="join-bench__world">
-            <span className="engrave">You're invited to</span>
-            <Display>
-              <p className="player-text m-0 text-xl font-bold">{info.name}</p>
-            </Display>
-            <Display>
-              <p className="dotface dotface--sm m-0">
-                {info.players} of {info.maxPlayers} players{info.fairMode ? " · Fair mode" : ""}
-              </p>
-            </Display>
-            {info.fairMode && <p className="notice-plate">{FAIR_NOTICE}</p>}
-          </section>
-        )}
-        {error && (
-          <p role="alert" className="m-0 text-sm text-danger">
-            {error}
-          </p>
-        )}
-        <div className="flex gap-3">
+        <form
+          className="contents"
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (info && !busy) void join();
+          }}
+        >
+          <Keypad
+            label="Invite code"
+            alphabet={INVITE_ALPHABET}
+            value={typed}
+            maxLength={INVITE_LENGTH}
+            onChange={setTyped}
+          />
           {info && (
-            <PushButton onClick={join} disabled={busy}>
-              Join
-            </PushButton>
+            <section aria-label="The world" className="join-bench__world">
+              <span className="engrave">You're invited to</span>
+              <Display>
+                <p className="player-text m-0 text-xl font-bold">{info.name}</p>
+              </Display>
+              <Display>
+                <p className="dotface dotface--sm m-0">
+                  {info.players} of {info.maxPlayers} players{info.fairMode ? " · Fair mode" : ""}
+                </p>
+              </Display>
+              {info.fairMode && <p className="notice-plate">{FAIR_NOTICE}</p>}
+            </section>
           )}
-          <PushButton variant="secondary" onClick={() => location.assign("/")}>
-            Back
-          </PushButton>
-        </div>
+          {error && (
+            <p role="alert" className="m-0 text-sm text-danger">
+              {error}
+            </p>
+          )}
+          <div className="flex gap-3">
+            {info && (
+              <PushButton onClick={join} disabled={busy}>
+                Join
+              </PushButton>
+            )}
+            <PushButton variant="secondary" onClick={() => location.assign("/")}>
+              Back
+            </PushButton>
+          </div>
+        </form>
       </Module>
     </main>
   );

@@ -57,7 +57,9 @@ function Bubble({
 }) {
   return (
     <li className={`chat-line ${mine ? "chat-line--you" : "chat-line--ai"}`}>
-      <span className="chat-line__who">{who}</span>
+      <span className="chat-line__who" title={who}>
+        {who}
+      </span>
       <p className="player-text chat-line__text">{children}</p>
       {below}
     </li>

@@ -97,6 +97,13 @@ describe("the challenge chamber (§10.1)", () => {
     expect(screen.queryByRole("button", { name: "Skip to the result" })).toBeNull();
   });
 
+  it("reads Leave until the result shows, then Play another", () => {
+    render(chamber(done([quiz(0)])));
+    expect(screen.getByRole("button", { name: "Leave" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Skip to the result" }));
+    expect(screen.getByRole("button", { name: "Play another" })).toBeTruthy();
+  });
+
   it("Faster is a toggle", () => {
     render(chamber(done([quiz(0)])));
     const faster = screen.getByRole("button", { name: "Faster" });

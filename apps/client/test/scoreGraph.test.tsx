@@ -8,6 +8,7 @@ const line = (id: string, mine: boolean, values: number[]): GraphSeries => ({
   name: `Company ${id}`,
   color: "#8fd3ff",
   mine,
+  released: values.length,
   points: values.map((value, i) => ({
     day: 5 + i * 4,
     value,

@@ -26,7 +26,7 @@ export function Board3D({
   const handle = useRef<ViewHandle | null>(null);
   const latest = useRef(state);
   latest.current = state;
-  const first = useRef({ make, still });
+  const first = useRef({ make });
   const key = JSON.stringify(state);
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: the state's contents are the key
@@ -41,10 +41,13 @@ export function Board3D({
     <div
       className={`display stage-bay ${compact ? "stage-bay--compact" : ""}`}
       data-board={`depth ${state.depth} of ${state.total}`}
+      data-still={still}
     >
       <View3D
+        // A change of "Lighter graphics" rebuilds the board still or moving.
+        key={String(still)}
         make={() => {
-          const stage = first.current.make({ still: first.current.still });
+          const stage = first.current.make({ still });
           stage.show(latest.current);
           return stage;
         }}

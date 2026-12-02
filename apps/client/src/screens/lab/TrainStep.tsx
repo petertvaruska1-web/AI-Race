@@ -114,7 +114,11 @@ export function TrainStep({ view }: { view: WorldView }) {
   const run = company?.runs.at(-1);
   if (!company || !run)
     return (
-      <p className="text-muted">Nothing has trained yet. Plan a run in the first three steps.</p>
+      <Module label="Training" weight="thin">
+        <p className="module__hint">
+          Nothing has trained yet. Plan a run in the first three steps.
+        </p>
+      </Module>
     );
   return <RunPanel view={view} run={run} />;
 }

@@ -255,7 +255,14 @@ export function BattleWindow({ entry, view, battleId }: WindowProps & { battleId
       : null;
   const judged = (i: number) =>
     head.ended || i < head.index || (i === head.index && head.phase === "verdict");
-  const shown = rounds.filter((r) => head.ended || r.round <= head.index);
+  // A round shows once there is something in it: its question, or its first words.
+  const shown = rounds.filter(
+    (r) =>
+      (head.ended || r.round <= head.index) &&
+      (r.prompt !== null ||
+        judged(r.round) ||
+        typedLength(r.mine, head, r.round) + typedLength(r.theirs, head, r.round) > 0),
+  );
   const playing = !head.ended && !play.skipped;
   return (
     <WindowFrame

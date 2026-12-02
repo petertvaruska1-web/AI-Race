@@ -4,7 +4,8 @@ import { describe, expect, it } from "vitest";
 
 const SRC = join(__dirname, "../src");
 /** A class string that rounds and borders a box: the generic card kit (design §2). */
-const CARD = /rounded-(xl|2xl|lg|full)\b[^"`]*\bborder\b|\bborder\b[^"`]*rounded-(xl|2xl|lg|full)\b/;
+const CARD =
+  /rounded-(xl|2xl|lg|full)\b[^"`]*\bborder\b|\bborder\b[^"`]*rounded-(xl|2xl|lg|full)\b/;
 /** Tracked-out capitals as a label (§2: capitals only as engraving on a module and its keys). */
 const CAPS = /\buppercase\b[^"`]*\btracking-|\btracking-[^"`]*\buppercase\b/;
 

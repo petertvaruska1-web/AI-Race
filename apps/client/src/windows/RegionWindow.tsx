@@ -70,7 +70,10 @@ export function RegionWindow({ entry, view, region }: WindowProps & { region: Re
           marks={regionMarks(view)}
           focus={region}
           markColor={lampColor(pub.palette)}
-          onOpen={(r, el) => open({ kind: "region", region: r }, el)}
+          onOpen={(r, el) => {
+            // This window already is that region's.
+            if (r !== region) open({ kind: "region", region: r }, el);
+          }}
           readout={(r) => <RegionReadout view={view} region={r} />}
         />
       </div>

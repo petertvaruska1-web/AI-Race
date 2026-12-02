@@ -122,12 +122,14 @@ export function PatternTerm({ p, size = 44 }: { p: Pic; size?: number }) {
   }
   if (p.kind === "animal") {
     return (
-      <Picture
-        id={ANIMAL_PICTURES[p.value] ?? "help"}
-        label={p.value}
-        size={size * 0.9}
-        tone="lit"
-      />
+      <span title={p.value} className="inline-flex">
+        <Picture
+          id={ANIMAL_PICTURES[p.value] ?? "help"}
+          label={p.value}
+          size={size * 0.9}
+          tone="lit"
+        />
+      </span>
     );
   }
   return (

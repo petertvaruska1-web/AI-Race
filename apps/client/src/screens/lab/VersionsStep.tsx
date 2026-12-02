@@ -2,6 +2,7 @@ import type { VersionView, WorldView } from "@airace/protocol";
 import { dateOfDay, getBalance } from "@airace/sim";
 import { useEffect, useState } from "react";
 import { Display } from "../../bench/Display.tsx";
+import { Module } from "../../bench/Module.tsx";
 import { PushButton } from "../../bench/PushButton.tsx";
 import { Core } from "../../core/Core.tsx";
 import { capitalize, words } from "../../format.ts";
@@ -60,7 +61,11 @@ export function VersionsStep({
     if (!r.ok) setShareError(r.reason);
   };
   if (versions.length === 0)
-    return <p className="lab-note">No versions yet. Your first finished run becomes v1.</p>;
+    return (
+      <Module label="Versions" weight="thin">
+        <p className="module__hint">No versions yet. Your first finished run becomes v1.</p>
+      </Module>
+    );
   return (
     <div className="lab-versions">
       <Display scroll label="Your versions" className="lab-rack">

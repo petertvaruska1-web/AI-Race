@@ -234,7 +234,7 @@ export function ChallengeChamber({
           </>
         )}
         <PushButton variant={finished ? "primary" : "secondary"} onClick={onBack}>
-          {live ? "Leave" : "Play another"}
+          {finished || run.status === "failed" ? "Play another" : "Leave"}
         </PushButton>
       </div>
     </Module>

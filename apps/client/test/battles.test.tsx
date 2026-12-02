@@ -190,7 +190,7 @@ describe("a battle at a watchable pace (§10.1)", () => {
                 votes: null,
               },
             ]
-          : [],
+          : null,
       outcome: status === "done" ? "win" : null,
       pointsChange: status === "done" ? 12 : null,
       opponentKind: "player",
@@ -203,6 +203,9 @@ describe("a battle at a watchable pace (§10.1)", () => {
     const view = viewOf(battleWorld("running"));
     const { rerender } = render(<WindowHost view={view} />);
     act(() => useWindows.getState().open({ kind: "battle", battleId: "b1" }));
+    await waitFor(() =>
+      expect(game.ws.sentOf("subscribe").map((m) => m.sub)).toContain(`battle:${view.world.id}:b1`),
+    );
     act(() =>
       game.ws.receive({
         v: 1,
@@ -211,6 +214,8 @@ describe("a battle at a watchable pace (§10.1)", () => {
         data: { kind: "text", round: 0, side: "mine", text: "Paris" },
       }),
     );
+    // While the round's question beat plays there is nothing to show yet: no empty box.
+    expect(screen.queryByTestId("round-0-mine")).toBeNull();
     rerender(<WindowHost view={viewOf(battleWorld("done"))} />);
     expect(screen.queryByText(/^Win 1–0$/)).toBeNull();
     expect(screen.queryByText("+12 ranking points")).toBeNull();

@@ -23,7 +23,7 @@ export function Slider({
 }) {
   const filled = ((value - min) / (max - min || 1)) * 100;
   return (
-    <label className="bench-slider">
+    <label className="bench-slider" data-disabled={disabled || undefined}>
       {showLabel && <span className="engrave">{label}</span>}
       <input
         type="range"

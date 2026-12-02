@@ -14,6 +14,8 @@ export type GraphSeries = {
   color: string;
   mine: boolean;
   points: GraphPoint[];
+  /** How many AIs it has out (made, for the player's own; released or shared, for others). */
+  released: number;
 };
 
 type Measured = {
@@ -61,6 +63,7 @@ export function graphSeries(view: WorldView, category: GraphCategory): GraphSeri
       color: mineColor(own.palette),
       mine: true,
       points: pointsOf(view.me.company.versions, category),
+      released: view.me.company.versions.length,
     });
   }
   const others = view.companies
@@ -73,6 +76,7 @@ export function graphSeries(view: WorldView, category: GraphCategory): GraphSeri
       color: readableOn(c.palette.primary, "dark"),
       mine: false,
       points: pointsOf(c.record, category),
+      released: c.record.length,
     });
   }
   return series;

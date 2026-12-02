@@ -185,11 +185,15 @@ export function Benchmarks({ view }: { view: WorldView }) {
                       checked={!hidden.has(s.companyId)}
                       onChange={(on) => toggle(s.companyId, on)}
                       hint={
-                        s.points.length === 0
-                          ? "Not measured yet"
-                          : s.mine
-                            ? "Your company"
-                            : undefined
+                        s.released === 0
+                          ? s.mine
+                            ? "Nothing trained yet"
+                            : "Nothing released yet"
+                          : s.points.length === 0
+                            ? "Not measured yet"
+                            : s.mine
+                              ? "Your company"
+                              : undefined
                       }
                     />
                   </li>
